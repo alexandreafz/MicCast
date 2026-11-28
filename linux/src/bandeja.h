@@ -36,4 +36,5 @@ private:
     QAction *m_acaoIconeArquivo;
     QString m_tipoIcone;   // simbolico, claro, escuro, colorido, arquivo
     QString m_arquivoIcone;
+    QString m_ultimaAtivacao;
 };

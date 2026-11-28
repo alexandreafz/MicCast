@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "com.alexandre.camcast"
+    namespace = "com.alexandre.miccast"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.alexandre.camcast"
+        applicationId = "com.alexandre.miccast"
         minSdk = 29
         targetSdk = 35
         versionCode = 1
@@ -18,7 +18,7 @@ android {
 
     signingConfigs {
         // Chave própria em keystore/ (fora do git). Perder a chave impede atualizar o app.
-        val ks = rootProject.file("keystore/camcast.jks")
+        val ks = rootProject.file("keystore/miccast.jks")
         val props = rootProject.file("keystore/keystore.properties")
         if (ks.exists() && props.exists()) {
             val p = Properties().apply { props.inputStream().use { load(it) } }

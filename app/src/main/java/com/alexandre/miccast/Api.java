@@ -1,4 +1,4 @@
-package com.alexandre.camcast;
+package com.alexandre.miccast;
 
 import android.content.Context;
 

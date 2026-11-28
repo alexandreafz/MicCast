@@ -139,7 +139,7 @@ void Servidor::tratar(QTcpSocket *s, const QByteArray &metodo, const QString &ca
 {
     if (caminho == "/") {
         const QByteArray r = "HTTP/1.0 200 OK\r\nContent-Type: text/plain\r\n"
-                             "Content-Length: 11\r\nConnection: close\r\n\r\nCamCast ok\n";
+                             "Content-Length: 11\r\nConnection: close\r\n\r\nMicCast ok\n";
         s->write(r);
         s->disconnectFromHost();
         return;
@@ -188,13 +188,32 @@ QByteArray Servidor::statusJson() const
     return QJsonDocument(o).toJson(QJsonDocument::Compact);
 }
 
+QString Servidor::garantirMicrofone()
+{
+    QStringList feito;
+    if (mudo() && definirMudo(false))
+        feito << "mudo desligado";
+    const int v = volume();
+    if (v >= 0 && v < 100 && definirVolume(100))
+        feito << QString("potência %1% → 100%").arg(v);
+    if (feito.isEmpty())
+        return {};
+    const QString t = feito.join(", ");
+    emit microfoneMudou();
+    emit microfoneAtivado(t);
+    return t;
+}
+
 void Servidor::transmitir(QTcpSocket *s)
 {
+    if (m_ativarAoConectar)
+        garantirMicrofone();
+
     auto *proc = new QProcess(s);
     proc->setStandardErrorFile(QProcess::nullDevice());
     proc->start("parec", {"--raw", "--format=s16le", QString("--rate=%1").arg(m_taxa),
                           QString("--channels=%1").arg(m_canais), "--latency-msec=40",
-                          "--client-name=CamCast", "--device=" + m_fonte});
+                          "--client-name=MicCast", "--device=" + m_fonte});
     if (!proc->waitForStarted(3000)) {
         responderJson(s, 500, R"({"erro":"não foi possível iniciar o parec"})");
         return;

@@ -21,8 +21,8 @@
 
 Janela::Janela(Servidor *srv, QWidget *parent) : QWidget(parent), m_srv(srv)
 {
-    setWindowTitle("CamCast");
-    setWindowIcon(QIcon(":/camcast.svg"));
+    setWindowTitle("MicCast");
+    setWindowIcon(QIcon(":/miccast.svg"));
 
     auto *raiz = new QVBoxLayout(this);
 
@@ -56,6 +56,13 @@ Janela::Janela(Servidor *srv, QWidget *parent) : QWidget(parent), m_srv(srv)
     formMic->addLayout(linhaVol);
     m_mudo = new QCheckBox("Mudo");
     formMic->addWidget(m_mudo);
+    auto *ativar = new QCheckBox("Ao conectar o celular: tirar o mudo e subir a potência para 100%");
+    ativar->setChecked(m_srv->ativarAoConectar());
+    connect(ativar, &QCheckBox::toggled, this, [this](bool v) {
+        m_srv->definirAtivarAoConectar(v);
+        QSettings().setValue("servidor/ativarAoConectar", v);
+    });
+    formMic->addWidget(ativar);
     m_fonte = new QLabel;
     m_fonte->setTextInteractionFlags(Qt::TextSelectableByMouse);
     m_fonte->setStyleSheet("color: palette(placeholder-text);");
@@ -103,7 +110,7 @@ Janela::Janela(Servidor *srv, QWidget *parent) : QWidget(parent), m_srv(srv)
     linhaToken->addWidget(copiar);
     auto *novo = new QPushButton(QIcon::fromTheme("view-refresh"), "Gerar outro");
     connect(novo, &QPushButton::clicked, this, [this] {
-        if (QMessageBox::question(this, "CamCast",
+        if (QMessageBox::question(this, "MicCast",
                                   "Gerar outro token? O celular vai precisar do novo para conectar.")
             == QMessageBox::Yes)
             emit novoTokenPedido();

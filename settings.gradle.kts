@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "CamCast"
+rootProject.name = "MicCast"
 include(":app")

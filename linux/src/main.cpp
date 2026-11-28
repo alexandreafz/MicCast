@@ -7,15 +7,15 @@
 int main(int argc, char *argv[])
 {
     QApplication app(argc, argv);
-    QApplication::setOrganizationName("CamCast");
-    QApplication::setApplicationName("camcast");
-    QApplication::setApplicationDisplayName("CamCast");
+    QApplication::setOrganizationName("MicCast");
+    QApplication::setApplicationName("miccast");
+    QApplication::setApplicationDisplayName("MicCast");
     QApplication::setApplicationVersion(APP_VERSION);
-    QApplication::setDesktopFileName("camcast");
+    QApplication::setDesktopFileName("miccast");
     QApplication::setQuitOnLastWindowClosed(false);
 
     // uma instância só: a segunda apenas pede para a primeira mostrar a janela
-    const QString nome = "camcast-" + qEnvironmentVariable("USER");
+    const QString nome = "miccast-" + qEnvironmentVariable("USER");
     {
         QLocalSocket s;
         s.connectToServer(nome);

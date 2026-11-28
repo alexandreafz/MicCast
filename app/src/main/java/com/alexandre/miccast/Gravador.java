@@ -1,4 +1,4 @@
-package com.alexandre.camcast;
+package com.alexandre.miccast;
 
 import android.content.ContentResolver;
 import android.content.ContentValues;
@@ -19,13 +19,13 @@ import java.util.Date;
 import java.util.Locale;
 
 /**
- * Grava WAV (PCM 16 bits) em Gravações/CamCast (Music/CamCast no Android 10–11).
+ * Grava WAV (PCM 16 bits) em Gravações/MicCast (Music/MicCast no Android 10–11).
  * O cabeçalho é atualizado a cada 2 s: se o app morrer, o arquivo continua tocável.
  */
 final class Gravador {
     static String pasta() {
         return (Build.VERSION.SDK_INT >= 31 ? Environment.DIRECTORY_RECORDINGS : Environment.DIRECTORY_MUSIC)
-                + "/CamCast";
+                + "/MicCast";
     }
 
     final String nome;
@@ -40,7 +40,7 @@ final class Gravador {
     Gravador(Context c, int taxa, int canais) throws IOException {
         this.taxa = taxa;
         this.canais = canais;
-        nome = "CamCast-" + new SimpleDateFormat("yyyy-MM-dd-HHmmss", Locale.US).format(new Date()) + ".wav";
+        nome = "MicCast-" + new SimpleDateFormat("yyyy-MM-dd-HHmmss", Locale.US).format(new Date()) + ".wav";
         ContentResolver cr = c.getContentResolver();
         ContentValues v = new ContentValues();
         v.put(MediaStore.MediaColumns.DISPLAY_NAME, nome);

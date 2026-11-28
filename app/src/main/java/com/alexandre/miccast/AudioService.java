@@ -1,4 +1,4 @@
-package com.alexandre.camcast;
+package com.alexandre.miccast;
 
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -31,7 +31,7 @@ import java.util.concurrent.TimeUnit;
  */
 public class AudioService extends Service {
     static final String OUVIR = "ouvir", PARAR = "parar", GRAVAR = "gravar", PARAR_GRAVACAO = "pararGravacao";
-    private static final String CANAL = "camcast";
+    private static final String CANAL = "miccast";
     private static final int ID_NOTIF = 1;
     private static final int MAX_FILA = 30;   // blocos de 20 ms = 0,6 s; acima disso descarta (atraso não cresce)
 
@@ -85,13 +85,13 @@ public class AudioService extends Service {
         ativo = true;
         Estado.rodando = true;
         PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
-        wake = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "CamCast:audio");
+        wake = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "MicCast:audio");
         wake.acquire();
         WifiManager wm = (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
-        wifi = wm.createWifiLock(WifiManager.WIFI_MODE_FULL_LOW_LATENCY, "CamCast:wifi");
+        wifi = wm.createWifiLock(WifiManager.WIFI_MODE_FULL_LOW_LATENCY, "MicCast:wifi");
         wifi.acquire();
-        rede = new Thread(this::lacoRede, "camcast-rede");
-        tocador = new Thread(this::lacoTocador, "camcast-tocador");
+        rede = new Thread(this::lacoRede, "miccast-rede");
+        tocador = new Thread(this::lacoTocador, "miccast-tocador");
         rede.start();
         tocador.start();
     }
@@ -329,7 +329,7 @@ public class AudioService extends Service {
         boolean grav = Estado.querGravar;
         Notification.Builder b = new Notification.Builder(this, CANAL)
                 .setSmallIcon(R.drawable.ic_notif)
-                .setContentTitle(grav ? "● Gravando — CamCast" : "CamCast")
+                .setContentTitle(grav ? "● Gravando — MicCast" : "MicCast")
                 .setContentText(Estado.mensagem)
                 .setContentIntent(abrir)
                 .setOngoing(true)
@@ -359,7 +359,7 @@ public class AudioService extends Service {
 
     static String motivo(IOException x) {
         if (x instanceof java.net.SocketTimeoutException) return "sem resposta";
-        if (x instanceof java.net.ConnectException) return "computador inacessível ou CamCast desligado";
+        if (x instanceof java.net.ConnectException) return "computador inacessível ou MicCast desligado";
         if (x instanceof java.net.UnknownHostException) return "nome não encontrado";
         String m = x.getMessage();
         return m == null ? x.getClass().getSimpleName() : m;

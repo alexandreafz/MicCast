@@ -23,7 +23,7 @@ namespace {
 QString arquivoAutostart()
 {
     return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)
-           + "/autostart/camcast.desktop";
+           + "/autostart/miccast.desktop";
 }
 
 QString novoToken()
@@ -47,6 +47,7 @@ Bandeja::Bandeja(QObject *parent)
         s.setValue("servidor/token", novoToken());
     m_srv->definirToken(s.value("servidor/token").toString());
     m_srv->definirFonte(s.value("servidor/fonte", "@DEFAULT_SOURCE@").toString());
+    m_srv->definirAtivarAoConectar(s.value("servidor/ativarAoConectar", true).toBool());
     m_srv->definirFormato(s.value("servidor/taxa", 48000).toInt(), s.value("servidor/canais", 1).toInt());
 
     m_janela = new Janela(m_srv);
@@ -66,7 +67,7 @@ Bandeja::Bandeja(QObject *parent)
     });
 
     // menu
-    m_acaoEstado = m_menu->addAction("CamCast");
+    m_acaoEstado = m_menu->addAction("MicCast");
     m_acaoEstado->setEnabled(false);
     m_menu->addSeparator();
     m_menu->addAction(QIcon::fromTheme("window-new"), "Abrir", this, &Bandeja::mostrarJanela);
@@ -123,7 +124,7 @@ Bandeja::Bandeja(QObject *parent)
     };
     opcao("Fechar para a bandeja", "janela/fecharBandeja", true);
     opcao("Minimizar para a bandeja", "janela/minimizarBandeja", false);
-    opcao("Iniciar oculto na bandeja", "janela/iniciarOculto", false);
+    opcao("Iniciar oculto na bandeja", "janela/iniciarOculto", true);
     m_acaoAutostart = menuJanela->addAction("Iniciar com o sistema");
     m_acaoAutostart->setCheckable(true);
     m_acaoAutostart->setChecked(QFile::exists(arquivoAutostart()));
@@ -147,10 +148,14 @@ Bandeja::Bandeja(QObject *parent)
     connect(m_srv, &Servidor::estadoMudou, this, &Bandeja::redesenhar);
     connect(m_srv, &Servidor::ouvintesMudaram, this, &Bandeja::redesenhar);
     connect(m_srv, &Servidor::microfoneMudou, m_janela, &Janela::atualizarMicrofone);
+    connect(m_srv, &Servidor::microfoneAtivado, this, [this](const QString &t) { m_ultimaAtivacao = t; });
     connect(m_srv, &Servidor::ouvinteEntrou, this, [this](const QString &ip) {
         if (m_acaoAvisar->isChecked())
-            m_tray->showMessage("CamCast", "Celular ouvindo o microfone (" + ip + ")",
-                                QIcon(":/camcast.svg"), 4000);
+            m_tray->showMessage("MicCast",
+                                "Celular ouvindo o microfone (" + ip + ")"
+                                    + (m_ultimaAtivacao.isEmpty() ? QString() : "\nMicrofone ativado: " + m_ultimaAtivacao),
+                                QIcon(":/miccast.svg"), 5000);
+        m_ultimaAtivacao.clear();
     });
 }
 
@@ -161,10 +166,10 @@ void Bandeja::iniciar(bool oculto)
         ligar(true);
     redesenhar();
     m_tray->show();
-    if (!oculto && !s.value("janela/iniciarOculto", false).toBool())
+    if (!oculto && !s.value("janela/iniciarOculto", true).toBool())
         mostrarJanela();
     if (!m_srv->ligado() && !m_srv->erro().isEmpty())
-        m_tray->showMessage("CamCast", m_srv->erro(), QIcon(":/camcast.svg"), 8000);
+        m_tray->showMessage("MicCast", m_srv->erro(), QIcon(":/miccast.svg"), 8000);
 }
 
 void Bandeja::mostrarJanela()
@@ -226,8 +231,8 @@ void Bandeja::redesenhar()
         estado = QString("pronto na porta %1").arg(m_srv->porta());
     else
         estado = QString("transmitindo para %1").arg(m_srv->ouvintes().join(", "));
-    m_tray->setToolTip("CamCast — " + estado);
-    m_acaoEstado->setText("CamCast — " + estado);
+    m_tray->setToolTip("MicCast — " + estado);
+    m_acaoEstado->setText("MicCast — " + estado);
     m_acaoLigar->setChecked(lig);
     m_janela->atualizar();
 }
@@ -254,7 +259,7 @@ QPixmap Bandeja::desenharBase(int lado) const
         }
     }
     if (m_tipoIcone == "colorido") {
-        QSvgRenderer(QString(":/camcast.svg")).render(&p, area);
+        QSvgRenderer(QString(":/miccast.svg")).render(&p, area);
         return px;
     }
     QColor cor = qApp->palette().color(QPalette::WindowText);
@@ -262,7 +267,7 @@ QPixmap Bandeja::desenharBase(int lado) const
         cor = QColor("#fcfcfc");
     else if (m_tipoIcone == "escuro")
         cor = QColor("#232629");
-    QFile f(":/camcast-simbolico.svg");
+    QFile f(":/miccast-simbolico.svg");
     f.open(QIODevice::ReadOnly);
     QByteArray dados = f.readAll();
     dados.replace("#C0C0C1", cor.name().toLatin1());
@@ -287,7 +292,7 @@ void Bandeja::escolherIcone(const QString &tipo)
             else
                 m_acaoIconeArquivo->setChecked(true);
             if (!arq.isEmpty())
-                QMessageBox::warning(nullptr, "CamCast", "Não foi possível abrir a imagem " + arq);
+                QMessageBox::warning(nullptr, "MicCast", "Não foi possível abrir a imagem " + arq);
             return;
         }
         m_arquivoIcone = arq;
@@ -316,16 +321,16 @@ void Bandeja::alternarAutostart(bool ligado)
     QDir().mkpath(QFileInfo(arq).absolutePath());
     QFile f(arq);
     if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        QMessageBox::warning(nullptr, "CamCast", "Não foi possível criar " + arq);
+        QMessageBox::warning(nullptr, "MicCast", "Não foi possível criar " + arq);
         m_acaoAutostart->setChecked(false);
         return;
     }
     f.write("[Desktop Entry]\n"
             "Type=Application\n"
-            "Name=CamCast\n"
+            "Name=MicCast\n"
             "Comment=Transmite o microfone para o celular\n"
             "Exec=" + QApplication::applicationFilePath().toUtf8() + " --oculto\n"
-            "Icon=camcast\n"
+            "Icon=miccast\n"
             "Terminal=false\n"
             "X-GNOME-Autostart-enabled=true\n");
 }

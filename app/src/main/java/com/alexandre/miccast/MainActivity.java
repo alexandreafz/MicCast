@@ -1,4 +1,4 @@
-package com.alexandre.camcast;
+package com.alexandre.miccast;
 
 import android.Manifest;
 import android.app.Activity;
@@ -292,7 +292,7 @@ public class MainActivity extends Activity {
         EditText lan = campo(l, "Endereço na rede local (Wi-Fi)", Config.lan(this), "ex.: 192.168.0.101", texto);
         EditText ts = campo(l, "Endereço no Tailscale", Config.tailscale(this), "ex.: 100.105.19.64 ou legion", texto);
         EditText porta = campo(l, "Porta", String.valueOf(Config.porta(this)), "8765", InputType.TYPE_CLASS_NUMBER);
-        EditText token = campo(l, "Token (aparece na janela do CamCast no computador)", Config.token(this), "",
+        EditText token = campo(l, "Token (aparece na janela do MicCast no computador)", Config.token(this), "",
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         TextView obs = new TextView(this);
         obs.setText("Preencha um ou os dois endereços. O app tenta o que funcionou por último e depois o outro.");
