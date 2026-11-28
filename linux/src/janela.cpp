@@ -56,13 +56,7 @@ Janela::Janela(Servidor *srv, QWidget *parent) : QWidget(parent), m_srv(srv)
     formMic->addLayout(linhaVol);
     m_mudo = new QCheckBox("Mudo");
     formMic->addWidget(m_mudo);
-    auto *ativar = new QCheckBox("Ao conectar o celular: tirar o mudo e subir a potência para 100%");
-    ativar->setChecked(m_srv->ativarAoConectar());
-    connect(ativar, &QCheckBox::toggled, this, [this](bool v) {
-        m_srv->definirAtivarAoConectar(v);
-        QSettings().setValue("servidor/ativarAoConectar", v);
-    });
-    formMic->addWidget(ativar);
+
     m_fonte = new QLabel;
     m_fonte->setTextInteractionFlags(Qt::TextSelectableByMouse);
     m_fonte->setStyleSheet("color: palette(placeholder-text);");

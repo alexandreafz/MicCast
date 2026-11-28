@@ -18,7 +18,11 @@ import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.ScrollView;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
 import android.widget.SeekBar;
+import android.widget.Spinner;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -26,6 +30,7 @@ import android.widget.Toast;
 import org.json.JSONObject;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -37,6 +42,9 @@ public class MainActivity extends Activity {
     private SeekBar volume;
     private CheckBox mudo;
     private Switch som;
+    private Spinner servidor;
+    private List<Config.Perfil> listaPerfis;
+    private boolean preenchendoLista;
 
     private final Handler h = new Handler(Looper.getMainLooper());
     private final ExecutorService exec = Executors.newSingleThreadExecutor();
@@ -71,6 +79,28 @@ public class MainActivity extends Activity {
         gravar = findViewById(R.id.gravar);
         tempo = findViewById(R.id.tempo);
         ultima = findViewById(R.id.ultima);
+
+        servidor = findViewById(R.id.servidor);
+        servidor.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> a, View v, int pos, long id) {
+                if (preenchendoLista || listaPerfis == null || pos >= listaPerfis.size()) return;
+                Config.Perfil p = listaPerfis.get(pos);
+                Config.Perfil atual = Config.ativo(MainActivity.this);
+                if (atual != null && atual.id == p.id) return;
+                trocarPara(p);
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> a) {}
+        });
+        findViewById(R.id.servidores).setOnClickListener(v -> gerenciarServidores());
+
+        CheckBox desmutar = findViewById(R.id.desmutar), zerar = findViewById(R.id.zerar);
+        desmutar.setChecked(Config.desmutarAoOuvir(this));
+        zerar.setChecked(Config.zerarAoOuvir(this));
+        desmutar.setOnCheckedChangeListener((v, on) -> Config.prefs(this).edit().putBoolean("desmutar", on).apply());
+        zerar.setOnCheckedChangeListener((v, on) -> Config.prefs(this).edit().putBoolean("zerar", on).apply());
 
         som.setChecked(Config.somNoCelular(this));
         som.setOnCheckedChangeListener((v, on) -> Config.prefs(this).edit().putBoolean("som", on).apply());
@@ -117,7 +147,8 @@ public class MainActivity extends Activity {
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
         }
-        if (!Config.configurado(this)) configurar();
+        preencherServidores();
+        if (Config.perfis(this).isEmpty()) editarPerfil(null);
     }
 
     @Override
@@ -143,7 +174,9 @@ public class MainActivity extends Activity {
 
     private boolean precisaConfigurar() {
         if (Config.configurado(this)) return true;
-        configurar();
+        Config.Perfil p = Config.ativo(this);
+        if (p == null) editarPerfil(null);
+        else editarPerfil(p);
         return false;
     }
 
@@ -243,7 +276,7 @@ public class MainActivity extends Activity {
     @Override
     public boolean onOptionsItemSelected(MenuItem i) {
         if (i.getItemId() == R.id.m_config) {
-            configurar();
+            gerenciarServidores();
             return true;
         }
         if (i.getItemId() == R.id.m_gravacoes) {
@@ -269,6 +302,45 @@ public class MainActivity extends Activity {
         }
     }
 
+    // ---------------------------------------------------------------- servidores
+
+    private void preencherServidores() {
+        preenchendoLista = true;
+        listaPerfis = Config.perfis(this);
+        ArrayAdapter<Config.Perfil> ad = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, listaPerfis);
+        ad.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        servidor.setAdapter(ad);
+        Config.Perfil a = Config.ativo(this);
+        for (int i = 0; i < listaPerfis.size(); i++)
+            if (a != null && listaPerfis.get(i).id == a.id) servidor.setSelection(i, false);
+        preenchendoLista = false;
+    }
+
+    private void trocarPara(Config.Perfil p) {
+        Config.definirAtivo(this, p.id);
+        ultimoStatus = 0;
+        semServidor("conectando a " + p);
+        if (Estado.rodando) AudioService.enviar(this, AudioService.TROCAR);
+        Toast.makeText(this, "Servidor: " + p, Toast.LENGTH_SHORT).show();
+    }
+
+    private void gerenciarServidores() {
+        List<Config.Perfil> l = Config.perfis(this);
+        String[] nomes = new String[l.size()];
+        Config.Perfil a = Config.ativo(this);
+        for (int i = 0; i < l.size(); i++) {
+            Config.Perfil p = l.get(i);
+            String end = p.lan.isEmpty() ? p.tailscale : p.lan;
+            nomes[i] = (a != null && a.id == p.id ? "● " : "") + p + "  (" + end + ")";
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(l.isEmpty() ? "Nenhum servidor salvo" : "Servidores — toque para editar")
+                .setItems(nomes, (d, w) -> editarPerfil(l.get(w)))
+                .setPositiveButton("＋ Novo servidor", (d, w) -> editarPerfil(null))
+                .setNegativeButton("Fechar", null)
+                .show();
+    }
+
     private EditText campo(LinearLayout l, String rotulo, String valor, String dica, int tipo) {
         TextView t = new TextView(this);
         t.setText(rotulo);
@@ -283,56 +355,92 @@ public class MainActivity extends Activity {
         return e;
     }
 
-    private void configurar() {
+    /** p == null: novo servidor. */
+    private void editarPerfil(Config.Perfil existente) {
+        final boolean novo = existente == null;
+        final Config.Perfil p = novo ? new Config.Perfil() : existente;
+        if (novo) {
+            p.id = System.currentTimeMillis();
+            p.nome = "Computador " + (Config.perfis(this).size() + 1);
+        }
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
-        int p = (int) (20 * getResources().getDisplayMetrics().density);
-        l.setPadding(p, p / 2, p, 0);
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        l.setPadding(pad, pad / 2, pad, 0);
         int texto = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI;
-        EditText lan = campo(l, "Endereço na rede local (Wi-Fi)", Config.lan(this), "ex.: 192.168.0.101", texto);
-        EditText ts = campo(l, "Endereço no Tailscale", Config.tailscale(this), "ex.: 100.105.19.64 ou legion", texto);
-        EditText porta = campo(l, "Porta", String.valueOf(Config.porta(this)), "8765", InputType.TYPE_CLASS_NUMBER);
-        EditText token = campo(l, "Token (aparece na janela do MicCast no computador)", Config.token(this), "",
+        EditText nome = campo(l, "Nome", p.nome, "ex.: legion", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        EditText lan = campo(l, "Endereço na rede local (Wi-Fi)", p.lan, "ex.: 192.168.0.101", texto);
+        EditText ts = campo(l, "Endereço no Tailscale", p.tailscale, "ex.: 100.105.19.64 ou legion", texto);
+        EditText porta = campo(l, "Porta", String.valueOf(p.porta), "8765", InputType.TYPE_CLASS_NUMBER);
+        EditText token = campo(l, "Token (aparece na janela do MicCast no computador)", p.token, "",
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         TextView obs = new TextView(this);
         obs.setText("Preencha um ou os dois endereços. O app tenta o que funcionou por último e depois o outro.");
         obs.setTextColor(getColor(R.color.texto2));
         obs.setPadding(0, 24, 0, 0);
         l.addView(obs);
+        ScrollView rolagem = new ScrollView(this);
+        rolagem.addView(l);
 
-        new AlertDialog.Builder(this)
-                .setTitle("Servidor")
-                .setView(l)
+        AlertDialog.Builder b = new AlertDialog.Builder(this)
+                .setTitle(novo ? "Novo servidor" : "Editar servidor")
+                .setView(rolagem)
                 .setNegativeButton("Cancelar", null)
                 .setPositiveButton("Salvar e testar", (d, w) -> {
-                    int pt;
+                    p.nome = nome.getText().toString().trim();
+                    p.lan = lan.getText().toString().trim();
+                    p.tailscale = ts.getText().toString().trim();
+                    p.token = token.getText().toString().trim();
                     try {
-                        pt = Integer.parseInt(porta.getText().toString().trim());
+                        p.porta = Integer.parseInt(porta.getText().toString().trim());
                     } catch (NumberFormatException e) {
-                        pt = Config.PORTA_PADRAO;
+                        p.porta = Config.PORTA_PADRAO;
                     }
-                    Config.prefs(this).edit()
-                            .putString("lan", lan.getText().toString().trim())
-                            .putString("tailscale", ts.getText().toString().trim())
-                            .putInt("porta", pt)
-                            .putString("token", token.getText().toString().trim())
-                            .apply();
-                    Estado.enderecoBom = null;
-                    testar();
-                })
-                .show();
+                    List<Config.Perfil> todos = Config.perfis(this);
+                    boolean achou = false;
+                    for (int i = 0; i < todos.size(); i++)
+                        if (todos.get(i).id == p.id) { todos.set(i, p); achou = true; }
+                    if (!achou) todos.add(p);
+                    Config.salvarPerfis(this, todos);
+                    Config.Perfil ativo = Config.ativo(this);
+                    boolean eraAtivo = ativo != null && ativo.id == p.id;
+                    if (novo || todos.size() == 1) Config.definirAtivo(this, p.id);
+                    else if (eraAtivo) Estado.enderecoBom = null;
+                    preencherServidores();
+                    if ((novo || eraAtivo) && Estado.rodando) AudioService.enviar(this, AudioService.TROCAR);
+                    testar(p);
+                });
+        if (!novo) {
+            b.setNeutralButton("Excluir", (d, w) -> new AlertDialog.Builder(this)
+                    .setMessage("Excluir o servidor \"" + p + "\"?")
+                    .setNegativeButton("Cancelar", null)
+                    .setPositiveButton("Excluir", (d2, w2) -> {
+                        Config.Perfil ativo = Config.ativo(this);
+                        boolean eraAtivo = ativo != null && ativo.id == p.id;
+                        List<Config.Perfil> todos = Config.perfis(this);
+                        todos.removeIf(x -> x.id == p.id);
+                        Config.salvarPerfis(this, todos);
+                        if (eraAtivo) {
+                            if (Estado.rodando) AudioService.enviar(this, AudioService.PARAR);
+                            if (!todos.isEmpty()) Config.definirAtivo(this, todos.get(0).id);
+                        }
+                        preencherServidores();
+                        ultimoStatus = 0;
+                    }).show());
+        }
+        b.show();
     }
 
-    private void testar() {
+    private void testar(Config.Perfil p) {
         Toast.makeText(this, "Testando…", Toast.LENGTH_SHORT).show();
         exec.execute(() -> {
             StringBuilder r = new StringBuilder();
-            String[][] alvos = {{"Rede local", Config.lan(this)}, {"Tailscale", Config.tailscale(this)}};
+            String[][] alvos = {{"Rede local", p.lan}, {"Tailscale", p.tailscale}};
             for (String[] a : alvos) {
                 if (a[1].isEmpty()) continue;
                 r.append(a[0]).append(" (").append(a[1]).append("): ");
                 try {
-                    JSONObject j = Api.pedirEm(this, a[1], "GET", "/status", 3000);
+                    JSONObject j = Api.pedirEm(a[1], p.porta, p.token, "GET", "/status", 3000);
                     r.append("OK ✓  microfone em ").append(j.optInt("volume")).append("%");
                 } catch (Api.ErroToken t) {
                     r.append("token errado");
@@ -343,7 +451,7 @@ public class MainActivity extends Activity {
             }
             h.post(() -> {
                 ultimoStatus = 0;
-                new AlertDialog.Builder(this).setTitle("Teste de conexão")
+                new AlertDialog.Builder(this).setTitle("Teste — " + p)
                         .setMessage(r.toString().trim()).setPositiveButton("OK", null).show();
             });
         });

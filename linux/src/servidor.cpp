@@ -151,7 +151,7 @@ void Servidor::tratar(QTcpSocket *s, const QByteArray &metodo, const QString &ca
     if (metodo == "GET" && caminho == "/status") {
         responderJson(s, 200, statusJson());
     } else if (metodo == "GET" && caminho == "/audio") {
-        transmitir(s);
+        transmitir(s, qs);
     } else if (metodo == "POST" && (caminho == "/volume" || caminho == "/mudo")) {
         const QString v = qs.value("v");
         bool ok = false;
@@ -188,14 +188,16 @@ QByteArray Servidor::statusJson() const
     return QJsonDocument(o).toJson(QJsonDocument::Compact);
 }
 
-QString Servidor::garantirMicrofone()
+QString Servidor::aplicarAoConectar(bool desmutar, int vol)
 {
     QStringList feito;
-    if (mudo() && definirMudo(false))
+    if (desmutar && mudo() && definirMudo(false))
         feito << "mudo desligado";
-    const int v = volume();
-    if (v >= 0 && v < 100 && definirVolume(100))
-        feito << QString("potência %1% → 100%").arg(v);
+    if (vol >= 0) {
+        const int v = volume();
+        if (v != vol && definirVolume(vol))
+            feito << QString("potência %1% → %2%").arg(v).arg(qBound(0, vol, int(VolumeMax)));
+    }
     if (feito.isEmpty())
         return {};
     const QString t = feito.join(", ");
@@ -204,10 +206,11 @@ QString Servidor::garantirMicrofone()
     return t;
 }
 
-void Servidor::transmitir(QTcpSocket *s)
+void Servidor::transmitir(QTcpSocket *s, const QHash<QString, QString> &qs)
 {
-    if (m_ativarAoConectar)
-        garantirMicrofone();
+    bool temVol = false;
+    const int vol = qs.value("volume").toInt(&temVol);
+    aplicarAoConectar(qs.value("desmutar") == "1", temVol ? vol : -1);
 
     auto *proc = new QProcess(s);
     proc->setStandardErrorFile(QProcess::nullDevice());

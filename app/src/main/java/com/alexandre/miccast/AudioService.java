@@ -30,7 +30,8 @@ import java.util.concurrent.TimeUnit;
  * para continuar com a tela apagada; reconecta sozinho, tentando LAN e Tailscale.
  */
 public class AudioService extends Service {
-    static final String OUVIR = "ouvir", PARAR = "parar", GRAVAR = "gravar", PARAR_GRAVACAO = "pararGravacao";
+    static final String OUVIR = "ouvir", PARAR = "parar", GRAVAR = "gravar", PARAR_GRAVACAO = "pararGravacao",
+            TROCAR = "trocar";
     private static final String CANAL = "miccast";
     private static final int ID_NOTIF = 1;
     private static final int MAX_FILA = 30;   // blocos de 20 ms = 0,6 s; acima disso descarta (atraso não cresce)
@@ -40,6 +41,8 @@ public class AudioService extends Service {
     private final ArrayBlockingQueue<byte[]> fila = new ArrayBlockingQueue<>(MAX_FILA + 5);
     private volatile int taxa = 48000, canais = 1;
     private volatile HttpURLConnection conexao;
+    // só na 1ª conexão depois de tocar em Ouvir (ou trocar de servidor): reconexões não mexem no microfone
+    private volatile boolean aplicarAoConectar;
 
     private final Object travaGravacao = new Object();
     private Gravador gravador;
@@ -69,6 +72,16 @@ public class AudioService extends Service {
                 Estado.inicioGravacao = System.currentTimeMillis();
                 Estado.bytesGravados = 0;
                 break;
+            case TROCAR:   // outro servidor escolhido com o áudio ligado
+                if (ativo) {
+                    Estado.querGravar = false;
+                    fecharGravador();
+                    aplicarAoConectar = true;
+                    Estado.enderecoBom = null;
+                    HttpURLConnection h = conexao;
+                    if (h != null) h.disconnect();
+                }
+                break;
             case PARAR_GRAVACAO:
                 Estado.querGravar = false;
                 fecharGravador();
@@ -83,6 +96,7 @@ public class AudioService extends Service {
 
     private void comecar() {
         ativo = true;
+        aplicarAoConectar = true;
         Estado.rodando = true;
         PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
         wake = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "MicCast:audio");
@@ -127,7 +141,7 @@ public class AudioService extends Service {
         while (ativo) {
             List<String> ends = Config.enderecos(this);
             if (ends.isEmpty() || Config.token(this).isEmpty()) {
-                Estado.mensagem = "Configure o servidor (menu ⋮ → Servidor…)";
+                Estado.mensagem = "Configure um servidor (menu ⋮ → Servidores…)";
                 atualizarNotificacao(false);
                 dormir(2000);
                 continue;
@@ -155,7 +169,13 @@ public class AudioService extends Service {
 
     private void receber(String endereco) throws IOException {
         Estado.mensagem = "Conectando (" + Config.nomeRede(this, endereco) + ")…";
-        URL url = new URL("http://" + Config.hostPorta(this, endereco) + "/audio");
+        String opcoes = "";
+        if (aplicarAoConectar) {
+            if (Config.desmutarAoOuvir(this)) opcoes += "&desmutar=1";
+            if (Config.zerarAoOuvir(this)) opcoes += "&volume=0";
+        }
+        URL url = new URL("http://" + Config.hostPorta(this, endereco) + "/audio"
+                + (opcoes.isEmpty() ? "" : "?" + opcoes.substring(1)));
         HttpURLConnection h = (HttpURLConnection) url.openConnection();
         conexao = h;
         try {
@@ -168,9 +188,10 @@ public class AudioService extends Service {
             if (codigo != 200) throw new IOException("erro " + codigo);
             taxa = parseInt(h.getHeaderField("X-Rate"), 48000);
             canais = parseInt(h.getHeaderField("X-Canais"), 1);
+            aplicarAoConectar = false;
             Estado.enderecoBom = endereco;
             Estado.conectado = true;
-            Estado.mensagem = "Ouvindo pela " + Config.nomeRede(this, endereco);
+            Estado.mensagem = "Ouvindo " + Config.nomeServidor(this) + " pela " + Config.nomeRede(this, endereco);
             atualizarNotificacao(false);
 
             DataInputStream in = new DataInputStream(h.getInputStream());

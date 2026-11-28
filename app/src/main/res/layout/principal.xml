@@ -9,6 +9,34 @@
         android:orientation="vertical"
         android:padding="20dp">
 
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="14dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Servidor:"
+                android:textColor="@color/barra"
+                android:textStyle="bold" />
+
+            <Spinner
+                android:id="@+id/servidor"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1" />
+
+            <Button
+                android:id="@+id/servidores"
+                style="@android:style/Widget.Material.Button.Borderless.Colored"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Editar" />
+        </LinearLayout>
+
         <TextView
             android:id="@+id/estado"
             android:layout_width="match_parent"
@@ -90,6 +118,18 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Mudo" />
+
+        <CheckBox
+            android:id="@+id/desmutar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Ao tocar em Ouvir: tirar o mudo" />
+
+        <CheckBox
+            android:id="@+id/zerar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Ao tocar em Ouvir: começar com potência 0%" />
 
         <TextView
             android:id="@+id/fonte"

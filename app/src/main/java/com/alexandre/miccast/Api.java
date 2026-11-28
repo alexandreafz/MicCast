@@ -50,13 +50,18 @@ final class Api {
 
     static JSONObject pedirEm(Context c, String endereco, String metodo, String caminho, int prazo)
             throws IOException {
-        URL url = new URL("http://" + Config.hostPorta(c, endereco) + caminho);
+        return pedirEm(endereco, Config.porta(c), Config.token(c), metodo, caminho, prazo);
+    }
+
+    static JSONObject pedirEm(String endereco, int porta, String token, String metodo, String caminho, int prazo)
+            throws IOException {
+        URL url = new URL("http://" + Config.hostPorta(endereco, porta) + caminho);
         HttpURLConnection h = (HttpURLConnection) url.openConnection();
         try {
             h.setConnectTimeout(prazo);
             h.setReadTimeout(prazo + 2000);
             h.setRequestMethod(metodo);
-            h.setRequestProperty("X-Token", Config.token(c));
+            h.setRequestProperty("X-Token", token);
             h.setUseCaches(false);
             if ("POST".equals(metodo)) {
                 h.setDoOutput(true);

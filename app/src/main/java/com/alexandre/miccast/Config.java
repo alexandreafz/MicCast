@@ -3,28 +3,126 @@ package com.alexandre.miccast;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
 import java.util.ArrayList;
 import java.util.List;
 
-/** Dados do servidor guardados no celular. */
+/** Perfis de servidor (um por computador) e opções guardadas no celular. */
 final class Config {
     static final int PORTA_PADRAO = 8765;
 
     private Config() {}
 
+    static final class Perfil {
+        long id;
+        String nome = "", lan = "", tailscale = "", token = "";
+        int porta = PORTA_PADRAO;
+
+        JSONObject json() throws JSONException {
+            return new JSONObject().put("id", id).put("nome", nome).put("lan", lan)
+                    .put("tailscale", tailscale).put("porta", porta).put("token", token);
+        }
+
+        static Perfil de(JSONObject j) {
+            Perfil p = new Perfil();
+            p.id = j.optLong("id");
+            p.nome = j.optString("nome");
+            p.lan = j.optString("lan");
+            p.tailscale = j.optString("tailscale");
+            p.porta = j.optInt("porta", PORTA_PADRAO);
+            p.token = j.optString("token");
+            return p;
+        }
+
+        boolean completo() {
+            return !token.isEmpty() && (!lan.isEmpty() || !tailscale.isEmpty());
+        }
+
+        @Override
+        public String toString() { return nome.isEmpty() ? "(sem nome)" : nome; }
+    }
+
     static SharedPreferences prefs(Context c) {
         return c.getSharedPreferences("config", Context.MODE_PRIVATE);
     }
 
-    static String lan(Context c) { return prefs(c).getString("lan", "").trim(); }
-    static String tailscale(Context c) { return prefs(c).getString("tailscale", "").trim(); }
-    static int porta(Context c) { return prefs(c).getInt("porta", PORTA_PADRAO); }
-    static String token(Context c) { return prefs(c).getString("token", "").trim(); }
-    static boolean somNoCelular(Context c) { return prefs(c).getBoolean("som", true); }
+    // ---------------------------------------------------------------- perfis
+
+    static List<Perfil> perfis(Context c) {
+        SharedPreferences p = prefs(c);
+        migrar(p);
+        List<Perfil> l = new ArrayList<>();
+        try {
+            JSONArray a = new JSONArray(p.getString("perfis", "[]"));
+            for (int i = 0; i < a.length(); i++) l.add(Perfil.de(a.getJSONObject(i)));
+        } catch (JSONException ignored) {
+        }
+        return l;
+    }
+
+    static void salvarPerfis(Context c, List<Perfil> l) {
+        JSONArray a = new JSONArray();
+        try {
+            for (Perfil p : l) a.put(p.json());
+        } catch (JSONException ignored) {
+        }
+        prefs(c).edit().putString("perfis", a.toString()).apply();
+    }
+
+    static Perfil ativo(Context c) {
+        List<Perfil> l = perfis(c);
+        long id = prefs(c).getLong("ativo", -1);
+        for (Perfil p : l) if (p.id == id) return p;
+        return l.isEmpty() ? null : l.get(0);
+    }
+
+    static void definirAtivo(Context c, long id) {
+        prefs(c).edit().putLong("ativo", id).apply();
+        Estado.enderecoBom = null;
+    }
+
+    /** Versão 1.0 guardava um servidor só: vira o perfil "Servidor 1". */
+    private static void migrar(SharedPreferences p) {
+        if (p.contains("perfis") || !p.contains("token")) return;
+        Perfil x = new Perfil();
+        x.id = System.currentTimeMillis();
+        x.nome = "Servidor 1";
+        x.lan = p.getString("lan", "");
+        x.tailscale = p.getString("tailscale", "");
+        x.porta = p.getInt("porta", PORTA_PADRAO);
+        x.token = p.getString("token", "");
+        JSONArray a = new JSONArray();
+        try {
+            a.put(x.json());
+        } catch (JSONException ignored) {
+        }
+        p.edit().putString("perfis", a.toString()).putLong("ativo", x.id)
+                .remove("lan").remove("tailscale").remove("porta").remove("token").apply();
+    }
+
+    // ---------------------------------------------------------------- perfil ativo
+
+    static String nomeServidor(Context c) { Perfil p = ativo(c); return p == null ? "" : p.toString(); }
+    static String lan(Context c) { Perfil p = ativo(c); return p == null ? "" : p.lan.trim(); }
+    static String tailscale(Context c) { Perfil p = ativo(c); return p == null ? "" : p.tailscale.trim(); }
+    static int porta(Context c) { Perfil p = ativo(c); return p == null ? PORTA_PADRAO : p.porta; }
+    static String token(Context c) { Perfil p = ativo(c); return p == null ? "" : p.token.trim(); }
 
     static boolean configurado(Context c) {
-        return !token(c).isEmpty() && (!lan(c).isEmpty() || !tailscale(c).isEmpty());
+        Perfil p = ativo(c);
+        return p != null && p.completo();
     }
+
+    // ---------------------------------------------------------------- opções
+
+    static boolean somNoCelular(Context c) { return prefs(c).getBoolean("som", true); }
+    /** Ao tocar em Ouvir: tirar o mudo do microfone do computador. */
+    static boolean desmutarAoOuvir(Context c) { return prefs(c).getBoolean("desmutar", true); }
+    /** Ao tocar em Ouvir: começar com a potência em 0%. */
+    static boolean zerarAoOuvir(Context c) { return prefs(c).getBoolean("zerar", true); }
 
     /** Endereços na ordem de tentativa: o último que funcionou primeiro, depois LAN, depois Tailscale. */
     static List<String> enderecos(Context c) {
@@ -46,7 +144,11 @@ final class Config {
 
     /** "host:porta" para URL, com colchetes se for IPv6. */
     static String hostPorta(Context c, String endereco) {
+        return hostPorta(endereco, porta(c));
+    }
+
+    static String hostPorta(String endereco, int porta) {
         String h = endereco.contains(":") && !endereco.startsWith("[") ? "[" + endereco + "]" : endereco;
-        return h + ":" + porta(c);
+        return h + ":" + porta;
     }
 }

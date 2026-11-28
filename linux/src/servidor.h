@@ -8,7 +8,8 @@ class QTcpServer;
 class QTcpSocket;
 
 // Servidor HTTP mínimo. Rotas (todas exigem o token em X-Token ou ?token=):
-//   GET  /audio          PCM s16le cru, sem fim (cabeçalhos X-Rate e X-Canais)
+//   GET  /audio          PCM s16le cru, sem fim (cabeçalhos X-Rate e X-Canais);
+//                        opcionais: desmutar=1 tira o mudo, volume=NN define a potência antes
 //   GET  /status         JSON com volume, mudo, fonte, taxa, canais, ouvintes
 //   POST /volume?v=NN    volume do microfone em % (0–150)
 //   POST /mudo?v=0|1     mudo do microfone
@@ -36,10 +37,8 @@ public:
 
     QStringList ouvintes() const { return m_ouvintes.values(); }
 
-    // ao conectar um celular: tira o mudo e sobe a potência para 100% se estiver abaixo
-    void definirAtivarAoConectar(bool v) { m_ativarAoConectar = v; }
-    bool ativarAoConectar() const { return m_ativarAoConectar; }
-    QString garantirMicrofone();   // devolve o que foi feito ("" = nada)
+    // pedido do celular em GET /audio?desmutar=1&volume=NN (cada parâmetro é opcional)
+    QString aplicarAoConectar(bool desmutar, int volume);   // devolve o que foi feito ("" = nada)
 
     // microfone (pactl). Volume -1 = não foi possível ler.
     int volume() const;
@@ -60,7 +59,7 @@ private:
     void tratar(QTcpSocket *s, const QByteArray &metodo, const QString &caminho,
                 const QHash<QString, QString> &qs, const QString &tokenCab);
     void responderJson(QTcpSocket *s, int codigo, const QByteArray &json);
-    void transmitir(QTcpSocket *s);
+    void transmitir(QTcpSocket *s, const QHash<QString, QString> &qs);
     QByteArray statusJson() const;
 
     QTcpServer *m_srv;
@@ -70,6 +69,5 @@ private:
     QString m_fonte = "@DEFAULT_SOURCE@";
     int m_taxa = 48000;
     int m_canais = 1;
-    bool m_ativarAoConectar = true;
     QHash<QTcpSocket *, QString> m_ouvintes;
 };

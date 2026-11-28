@@ -47,7 +47,6 @@ Bandeja::Bandeja(QObject *parent)
         s.setValue("servidor/token", novoToken());
     m_srv->definirToken(s.value("servidor/token").toString());
     m_srv->definirFonte(s.value("servidor/fonte", "@DEFAULT_SOURCE@").toString());
-    m_srv->definirAtivarAoConectar(s.value("servidor/ativarAoConectar", true).toBool());
     m_srv->definirFormato(s.value("servidor/taxa", 48000).toInt(), s.value("servidor/canais", 1).toInt());
 
     m_janela = new Janela(m_srv);
@@ -153,7 +152,7 @@ Bandeja::Bandeja(QObject *parent)
         if (m_acaoAvisar->isChecked())
             m_tray->showMessage("MicCast",
                                 "Celular ouvindo o microfone (" + ip + ")"
-                                    + (m_ultimaAtivacao.isEmpty() ? QString() : "\nMicrofone ativado: " + m_ultimaAtivacao),
+                                    + (m_ultimaAtivacao.isEmpty() ? QString() : "\nMicrofone: " + m_ultimaAtivacao),
                                 QIcon(":/miccast.svg"), 5000);
         m_ultimaAtivacao.clear();
     });
