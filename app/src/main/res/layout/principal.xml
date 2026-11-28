@@ -83,6 +83,17 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Redutor de chiado" />
+
+        <Spinner
+            android:id="@+id/redutor"
+            android:layout_width="match_parent"
+            android:layout_height="48dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
             android:text="Microfone do computador"
             android:textColor="@color/barra"

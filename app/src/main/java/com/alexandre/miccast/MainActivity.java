@@ -117,6 +117,21 @@ public class MainActivity extends Activity {
             public void onNothingSelected(AdapterView<?> a) {}
         });
 
+        Spinner redutor = findViewById(R.id.redutor);
+        ArrayAdapter<String> adRed = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, RedutorChiado.NOMES);
+        adRed.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        redutor.setAdapter(adRed);
+        redutor.setSelection(Config.nivelRedutor(this), false);
+        redutor.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> a, View v, int pos, long id) {
+                Config.prefs(MainActivity.this).edit().putInt("redutor", pos).apply();
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> a) {}
+        });
+
         som.setChecked(Config.somNoCelular(this));
         som.setOnCheckedChangeListener((v, on) -> Config.prefs(this).edit().putBoolean("som", on).apply());
 
