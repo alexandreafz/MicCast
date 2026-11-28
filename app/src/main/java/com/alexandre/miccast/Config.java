@@ -119,6 +119,11 @@ final class Config {
     // ---------------------------------------------------------------- opções
 
     static boolean somNoCelular(Context c) { return prefs(c).getBoolean("som", true); }
+    /** Filtro de ruído grave: índice em Filtro.CORTES (0 = desligado). */
+    static int nivelFiltro(Context c) {
+        int n = prefs(c).getInt("filtro", 0);
+        return n >= 0 && n < Filtro.CORTES.length ? n : 0;
+    }
     /** Ao tocar em Ouvir: tirar o mudo do microfone do computador. */
     static boolean desmutarAoOuvir(Context c) { return prefs(c).getBoolean("desmutar", true); }
     /** Ao tocar em Ouvir: começar com a potência em 0%. */

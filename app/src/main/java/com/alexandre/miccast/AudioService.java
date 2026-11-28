@@ -43,6 +43,7 @@ public class AudioService extends Service {
     private volatile HttpURLConnection conexao;
     // só na 1ª conexão depois de tocar em Ouvir (ou trocar de servidor): reconexões não mexem no microfone
     private volatile boolean aplicarAoConectar;
+    private Filtro filtro;   // só usado pela thread de rede
 
     private final Object travaGravacao = new Object();
     private Gravador gravador;
@@ -194,11 +195,19 @@ public class AudioService extends Service {
             Estado.mensagem = "Ouvindo " + Config.nomeServidor(this) + " pela " + Config.nomeRede(this, endereco);
             atualizarNotificacao(false);
 
+            filtro = null;   // conexão nova: filtro sem memória do áudio anterior
             DataInputStream in = new DataInputStream(h.getInputStream());
             int bloco = taxa * canais * 2 / 50;   // 20 ms, sempre múltiplo de um quadro
             while (ativo) {
                 byte[] b = new byte[bloco];
                 in.readFully(b);
+                int corte = Filtro.CORTES[Config.nivelFiltro(this)];
+                if (corte > 0) {
+                    if (filtro == null || !filtro.serve(taxa, canais, corte)) filtro = new Filtro(taxa, canais, corte);
+                    filtro.aplicar(b, b.length);
+                } else {
+                    filtro = null;
+                }
                 Estado.nivel = pico(b);
                 gravar(b);
                 if (Config.somNoCelular(this)) {

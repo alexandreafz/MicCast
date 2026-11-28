@@ -102,6 +102,21 @@ public class MainActivity extends Activity {
         desmutar.setOnCheckedChangeListener((v, on) -> Config.prefs(this).edit().putBoolean("desmutar", on).apply());
         zerar.setOnCheckedChangeListener((v, on) -> Config.prefs(this).edit().putBoolean("zerar", on).apply());
 
+        Spinner filtro = findViewById(R.id.filtro);
+        ArrayAdapter<String> adFiltro = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, Filtro.NOMES);
+        adFiltro.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        filtro.setAdapter(adFiltro);
+        filtro.setSelection(Config.nivelFiltro(this), false);
+        filtro.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> a, View v, int pos, long id) {
+                Config.prefs(MainActivity.this).edit().putInt("filtro", pos).apply();
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> a) {}
+        });
+
         som.setChecked(Config.somNoCelular(this));
         som.setOnCheckedChangeListener((v, on) -> Config.prefs(this).edit().putBoolean("som", on).apply());
 
