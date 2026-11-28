@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="Tema" parent="@android:style/Theme.Material.Light.DarkActionBar">
+        <item name="android:colorPrimary">@color/barra</item>
+        <item name="android:colorPrimaryDark">@color/barra_status</item>
+        <item name="android:colorAccent">@color/barra</item>
+        <item name="android:windowBackground">@android:color/white</item>
+        <item name="android:windowOptOutEdgeToEdgeEnforcement" tools:targetApi="35">true</item>
+    </style>
+</resources>

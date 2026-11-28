@@ -1,0 +1,49 @@
+import java.util.Properties
+
+plugins {
+    id("com.android.application")
+}
+
+android {
+    namespace = "com.alexandre.camcast"
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = "com.alexandre.camcast"
+        minSdk = 29
+        targetSdk = 35
+        versionCode = 1
+        versionName = "1.0.0"
+    }
+
+    signingConfigs {
+        // Chave própria em keystore/ (fora do git). Perder a chave impede atualizar o app.
+        val ks = rootProject.file("keystore/camcast.jks")
+        val props = rootProject.file("keystore/keystore.properties")
+        if (ks.exists() && props.exists()) {
+            val p = Properties().apply { props.inputStream().use { load(it) } }
+            create("release") {
+                storeFile = ks
+                storePassword = p.getProperty("storePassword")
+                keyAlias = p.getProperty("keyAlias")
+                keyPassword = p.getProperty("storePassword")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            signingConfigs.findByName("release")?.let { signingConfig = it }
+        }
+    }
+
+    lint {
+        checkReleaseBuilds = false
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}

@@ -1,0 +1,375 @@
+package com.alexandre.camcast;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ServiceInfo;
+import android.media.AudioAttributes;
+import android.media.AudioFormat;
+import android.media.AudioTrack;
+import android.net.wifi.WifiManager;
+import android.os.IBinder;
+import android.os.PowerManager;
+import android.os.SystemClock;
+
+import java.io.DataInputStream;
+import java.io.EOFException;
+import java.io.IOException;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.List;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * Recebe o áudio do servidor, toca e grava. Roda em primeiro plano (notificação fixa)
+ * para continuar com a tela apagada; reconecta sozinho, tentando LAN e Tailscale.
+ */
+public class AudioService extends Service {
+    static final String OUVIR = "ouvir", PARAR = "parar", GRAVAR = "gravar", PARAR_GRAVACAO = "pararGravacao";
+    private static final String CANAL = "camcast";
+    private static final int ID_NOTIF = 1;
+    private static final int MAX_FILA = 30;   // blocos de 20 ms = 0,6 s; acima disso descarta (atraso não cresce)
+
+    private volatile boolean ativo;
+    private Thread rede, tocador;
+    private final ArrayBlockingQueue<byte[]> fila = new ArrayBlockingQueue<>(MAX_FILA + 5);
+    private volatile int taxa = 48000, canais = 1;
+    private volatile HttpURLConnection conexao;
+
+    private final Object travaGravacao = new Object();
+    private Gravador gravador;
+
+    private PowerManager.WakeLock wake;
+    private WifiManager.WifiLock wifi;
+    private String ultimaNotif = "";
+
+    static void enviar(Context c, String acao) {
+        Intent i = new Intent(c, AudioService.class).setAction(acao);
+        c.startForegroundService(i);
+    }
+
+    @Override
+    public IBinder onBind(Intent intent) { return null; }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        String acao = intent != null && intent.getAction() != null ? intent.getAction() : OUVIR;
+        iniciarPrimeiroPlano();
+        switch (acao) {
+            case PARAR:
+                parar();
+                return START_NOT_STICKY;
+            case GRAVAR:
+                Estado.querGravar = true;
+                Estado.inicioGravacao = System.currentTimeMillis();
+                Estado.bytesGravados = 0;
+                break;
+            case PARAR_GRAVACAO:
+                Estado.querGravar = false;
+                fecharGravador();
+                break;
+            default:
+                break;
+        }
+        if (!ativo) comecar();
+        atualizarNotificacao(true);
+        return START_STICKY;
+    }
+
+    private void comecar() {
+        ativo = true;
+        Estado.rodando = true;
+        PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+        wake = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "CamCast:audio");
+        wake.acquire();
+        WifiManager wm = (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
+        wifi = wm.createWifiLock(WifiManager.WIFI_MODE_FULL_LOW_LATENCY, "CamCast:wifi");
+        wifi.acquire();
+        rede = new Thread(this::lacoRede, "camcast-rede");
+        tocador = new Thread(this::lacoTocador, "camcast-tocador");
+        rede.start();
+        tocador.start();
+    }
+
+    private void parar() {
+        ativo = false;
+        Estado.querGravar = false;
+        HttpURLConnection h = conexao;
+        if (h != null) h.disconnect();
+        if (rede != null) rede.interrupt();
+        if (tocador != null) tocador.interrupt();
+        fecharGravador();
+        if (wake != null && wake.isHeld()) wake.release();
+        if (wifi != null && wifi.isHeld()) wifi.release();
+        Estado.rodando = false;
+        Estado.conectado = false;
+        Estado.nivel = 0;
+        Estado.mensagem = "Parado";
+        stopForeground(STOP_FOREGROUND_REMOVE);
+        stopSelf();
+    }
+
+    @Override
+    public void onDestroy() {
+        if (ativo) parar();
+        super.onDestroy();
+    }
+
+    // ---------------------------------------------------------------- rede
+
+    private void lacoRede() {
+        int falhas = 0;
+        while (ativo) {
+            List<String> ends = Config.enderecos(this);
+            if (ends.isEmpty() || Config.token(this).isEmpty()) {
+                Estado.mensagem = "Configure o servidor (menu ⋮ → Servidor…)";
+                atualizarNotificacao(false);
+                dormir(2000);
+                continue;
+            }
+            for (String e : ends) {
+                if (!ativo) break;
+                try {
+                    receber(e);
+                    falhas = 0;
+                } catch (Api.ErroToken t) {
+                    Estado.mensagem = "Token errado: confira no computador";
+                } catch (IOException x) {
+                    if (ativo) Estado.mensagem = "Sem conexão (" + Config.nomeRede(this, e) + ": " + motivo(x)
+                            + ") — tentando de novo…";
+                }
+                Estado.conectado = false;
+                Estado.nivel = 0;
+            }
+            if (!ativo) break;
+            falhas++;
+            atualizarNotificacao(false);
+            dormir(Math.min(1000L * falhas, 5000));   // 1 s, 2 s… até 5 s
+        }
+    }
+
+    private void receber(String endereco) throws IOException {
+        Estado.mensagem = "Conectando (" + Config.nomeRede(this, endereco) + ")…";
+        URL url = new URL("http://" + Config.hostPorta(this, endereco) + "/audio");
+        HttpURLConnection h = (HttpURLConnection) url.openConnection();
+        conexao = h;
+        try {
+            h.setConnectTimeout(3000);
+            h.setReadTimeout(6000);   // servidor mudo por 6 s = caiu: reconecta
+            h.setRequestProperty("X-Token", Config.token(this));
+            h.setUseCaches(false);
+            int codigo = h.getResponseCode();
+            if (codigo == 401) throw new Api.ErroToken();
+            if (codigo != 200) throw new IOException("erro " + codigo);
+            taxa = parseInt(h.getHeaderField("X-Rate"), 48000);
+            canais = parseInt(h.getHeaderField("X-Canais"), 1);
+            Estado.enderecoBom = endereco;
+            Estado.conectado = true;
+            Estado.mensagem = "Ouvindo pela " + Config.nomeRede(this, endereco);
+            atualizarNotificacao(false);
+
+            DataInputStream in = new DataInputStream(h.getInputStream());
+            int bloco = taxa * canais * 2 / 50;   // 20 ms, sempre múltiplo de um quadro
+            while (ativo) {
+                byte[] b = new byte[bloco];
+                in.readFully(b);
+                Estado.nivel = pico(b);
+                gravar(b);
+                if (Config.somNoCelular(this)) {
+                    while (fila.size() >= MAX_FILA) fila.poll();
+                    fila.offer(b);
+                } else {
+                    fila.clear();
+                }
+            }
+        } catch (EOFException e) {
+            throw new IOException("o servidor encerrou a transmissão");
+        } finally {
+            conexao = null;
+            h.disconnect();
+        }
+    }
+
+    private static float pico(byte[] b) {
+        int max = 0;
+        for (int i = 0; i + 1 < b.length; i += 2) {
+            int s = Math.abs((short) ((b[i] & 0xff) | (b[i + 1] << 8)));
+            if (s > max) max = s;
+        }
+        return max / 32768f;
+    }
+
+    // ---------------------------------------------------------------- som
+
+    private void lacoTocador() {
+        AudioTrack track = null;
+        int taxaTrack = 0, canaisTrack = 0;
+        boolean enchendo = true;
+        try {
+            while (ativo) {
+                if (enchendo) {   // após falta de dados, junta 120 ms antes de tocar (evita picotar)
+                    if (fila.size() < 6) {
+                        SystemClock.sleep(10);
+                        continue;
+                    }
+                    enchendo = false;
+                }
+                byte[] b = fila.poll(300, TimeUnit.MILLISECONDS);
+                if (b == null) {
+                    enchendo = true;
+                    continue;
+                }
+                if (track == null || taxaTrack != taxa || canaisTrack != canais) {
+                    if (track != null) track.release();
+                    taxaTrack = taxa;
+                    canaisTrack = canais;
+                    track = novoTrack(taxaTrack, canaisTrack);
+                    track.play();
+                }
+                track.write(b, 0, b.length);
+            }
+        } catch (InterruptedException ignored) {
+        } finally {
+            if (track != null) {
+                track.pause();
+                track.flush();
+                track.release();
+            }
+            fila.clear();
+        }
+    }
+
+    private static AudioTrack novoTrack(int taxa, int canais) {
+        int mascara = canais == 2 ? AudioFormat.CHANNEL_OUT_STEREO : AudioFormat.CHANNEL_OUT_MONO;
+        int min = AudioTrack.getMinBufferSize(taxa, mascara, AudioFormat.ENCODING_PCM_16BIT);
+        int tam = Math.max(min * 2, taxa * canais * 2 / 5);   // ~200 ms
+        return new AudioTrack.Builder()
+                .setAudioAttributes(new AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                .setAudioFormat(new AudioFormat.Builder()
+                        .setSampleRate(taxa).setChannelMask(mascara)
+                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT).build())
+                .setBufferSizeInBytes(tam)
+                .setTransferMode(AudioTrack.MODE_STREAM)
+                .build();
+    }
+
+    // ---------------------------------------------------------------- gravação
+
+    private void gravar(byte[] b) {
+        synchronized (travaGravacao) {
+            if (!Estado.querGravar) {
+                return;
+            }
+            try {
+                if (gravador != null && (gravador.taxa != taxa || gravador.canais != canais)) {
+                    fecharGravadorTravado();   // formato mudou no servidor: começa outro arquivo
+                }
+                if (gravador == null) {
+                    gravador = new Gravador(this, taxa, canais);
+                    Estado.nomeGravacao = gravador.nome;
+                    atualizarNotificacao(true);
+                }
+                gravador.escrever(b, b.length);
+                Estado.bytesGravados = gravador.bytes();
+            } catch (IOException e) {
+                Estado.querGravar = false;
+                Estado.mensagem = "Erro ao gravar: " + e.getMessage();
+                fecharGravadorTravado();
+                atualizarNotificacao(true);
+            }
+        }
+    }
+
+    private void fecharGravador() {
+        synchronized (travaGravacao) {
+            fecharGravadorTravado();
+        }
+    }
+
+    private void fecharGravadorTravado() {
+        if (gravador == null) return;
+        gravador.fechar();
+        Estado.ultimaGravacao = gravador.nome;
+        Estado.uriUltimaGravacao = gravador.uri;
+        Estado.nomeGravacao = null;
+        gravador = null;
+    }
+
+    // ---------------------------------------------------------------- notificação
+
+    private void iniciarPrimeiroPlano() {
+        NotificationManager nm = getSystemService(NotificationManager.class);
+        if (nm.getNotificationChannel(CANAL) == null) {
+            NotificationChannel ch = new NotificationChannel(CANAL, "Transmissão", NotificationManager.IMPORTANCE_LOW);
+            ch.setShowBadge(false);
+            nm.createNotificationChannel(ch);
+        }
+        startForeground(ID_NOTIF, notificacao(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+    }
+
+    private synchronized void atualizarNotificacao(boolean forcar) {
+        String chave = Estado.mensagem + Estado.querGravar;
+        if (!forcar && chave.equals(ultimaNotif)) return;
+        ultimaNotif = chave;
+        if (!ativo && !forcar) return;
+        getSystemService(NotificationManager.class).notify(ID_NOTIF, notificacao());
+    }
+
+    private Notification notificacao() {
+        PendingIntent abrir = PendingIntent.getActivity(this, 0,
+                new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                PendingIntent.FLAG_IMMUTABLE);
+        boolean grav = Estado.querGravar;
+        Notification.Builder b = new Notification.Builder(this, CANAL)
+                .setSmallIcon(R.drawable.ic_notif)
+                .setContentTitle(grav ? "● Gravando — CamCast" : "CamCast")
+                .setContentText(Estado.mensagem)
+                .setContentIntent(abrir)
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .setCategory(Notification.CATEGORY_TRANSPORT)
+                .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
+                .addAction(new Notification.Action.Builder(null, grav ? "Parar gravação" : "Gravar",
+                        acao(grav ? PARAR_GRAVACAO : GRAVAR, 1)).build())
+                .addAction(new Notification.Action.Builder(null, "Desligar", acao(PARAR, 2)).build());
+        if (grav) b.setUsesChronometer(true).setWhen(Estado.inicioGravacao).setShowWhen(true);
+        return b.build();
+    }
+
+    private PendingIntent acao(String a, int codigo) {
+        return PendingIntent.getForegroundService(this, codigo,
+                new Intent(this, AudioService.class).setAction(a), PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    // ---------------------------------------------------------------- util
+
+    private void dormir(long ms) {
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException ignored) {
+        }
+    }
+
+    static String motivo(IOException x) {
+        if (x instanceof java.net.SocketTimeoutException) return "sem resposta";
+        if (x instanceof java.net.ConnectException) return "computador inacessível ou CamCast desligado";
+        if (x instanceof java.net.UnknownHostException) return "nome não encontrado";
+        String m = x.getMessage();
+        return m == null ? x.getClass().getSimpleName() : m;
+    }
+
+    private static int parseInt(String s, int padrao) {
+        try {
+            return s == null ? padrao : Integer.parseInt(s.trim());
+        } catch (NumberFormatException e) {
+            return padrao;
+        }
+    }
+}

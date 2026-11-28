@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            android:id="@+id/estado"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Parado"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <ProgressBar
+            android:id="@+id/nivel"
+            style="@android:style/Widget.Material.ProgressBar.Horizontal"
+            android:layout_width="match_parent"
+            android:layout_height="16dp"
+            android:layout_marginTop="10dp"
+            android:max="100" />
+
+        <Button
+            android:id="@+id/ouvir"
+            android:layout_width="match_parent"
+            android:layout_height="64dp"
+            android:layout_marginTop="16dp"
+            android:text="Ouvir"
+            android:textSize="18sp" />
+
+        <Switch
+            android:id="@+id/som"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:paddingVertical="8dp"
+            android:text="Som no alto-falante do celular" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="Microfone do computador"
+            android:textColor="@color/barra"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/potencia"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="Potência: —"
+            android:textSize="16sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/menos"
+                style="@android:style/Widget.Material.Button.Borderless.Colored"
+                android:layout_width="56dp"
+                android:layout_height="wrap_content"
+                android:text="−5" />
+
+            <SeekBar
+                android:id="@+id/volume"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:max="150" />
+
+            <Button
+                android:id="@+id/mais"
+                style="@android:style/Widget.Material.Button.Borderless.Colored"
+                android:layout_width="56dp"
+                android:layout_height="wrap_content"
+                android:text="+5" />
+        </LinearLayout>
+
+        <CheckBox
+            android:id="@+id/mudo"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Mudo" />
+
+        <TextView
+            android:id="@+id/fonte"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="@color/texto2"
+            android:textSize="12sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="Gravação"
+            android:textColor="@color/barra"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/gravar"
+            android:layout_width="match_parent"
+            android:layout_height="64dp"
+            android:layout_marginTop="6dp"
+            android:text="● Gravar"
+            android:textSize="18sp" />
+
+        <TextView
+            android:id="@+id/tempo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center_horizontal"
+            android:textColor="@color/gravando"
+            android:textSize="22sp" />
+
+        <TextView
+            android:id="@+id/ultima"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:textColor="@color/texto2" />
+    </LinearLayout>
+</ScrollView>

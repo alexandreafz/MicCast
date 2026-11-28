@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=CamCast
+Comment=Transmite o microfone deste computador para o celular
+Exec=camcast
+Icon=camcast
+Categories=AudioVideo;Audio;Network;
+Terminal=false
+StartupNotify=false

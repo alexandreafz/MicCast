@@ -1,0 +1,6 @@
+<RCC>
+    <qresource prefix="/">
+        <file>camcast.svg</file>
+        <file>camcast-simbolico.svg</file>
+    </qresource>
+</RCC>
