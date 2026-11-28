@@ -3,22 +3,19 @@ package com.alexandre.miccast;
 /**
  * Redutor de chiado (ruído constante de fundo) por subtração espectral.
  *
- * Quadros de 1024 amostras com 75% de sobreposição e janela raiz-de-Hann (reconstrução perfeita).
+ * Quadros de 1024 amostras com 50% de sobreposição e janela raiz-de-Hann (reconstrução perfeita).
  * Para cada frequência, o nível do ruído é a média da potência nos momentos em que só há ruído
  * (o chiado está sempre lá; a voz vai e vem), com o mínimo suavizado como trava para baixo.
  * O ganho é o de Wiener com SNR a priori por "decisão dirigida" (Ephraim–Malah), que evita o
- * "ruído musical" (bipes), e tem um piso por nível. O ganho é suavizado entre frequências vizinhas
- * e a sobreposição alta deixa as transições contínuas — sem isso a voz fica "robotizada".
- * Atraso extra: ~1024 amostras (~21 ms a 48 kHz).
+ * "ruído musical" (bipes), e tem um piso por nível. Atraso extra: 1024 amostras (~21 ms a 48 kHz).
  */
 final class RedutorChiado {
     static final String[] NOMES = {"Desligado", "Leve", "Médio", "Forte"};
     // por nível: excesso sobre o ruído estimado e piso do ganho (0,30 ≈ −10 dB; 0,08 ≈ −22 dB)
-    private static final float[] EXCESSO = {0, 1.0f, 1.4f, 2.0f};
-    private static final float[] PISO = {1, 0.35f, 0.20f, 0.11f};
+    private static final float[] EXCESSO = {0, 1.0f, 1.6f, 2.5f};
+    private static final float[] PISO = {1, 0.30f, 0.16f, 0.08f};
 
-    private static final int N = 1024, SALTO = N / 4, BINS = N / 2 + 1;
-    private static final float ESCALA = 0.5f;   // raiz-de-Hann² com 75% de sobreposição soma 2
+    private static final int N = 1024, SALTO = N / 2, BINS = N / 2 + 1;
     private static final float[] JANELA = new float[N];
 
     static {
@@ -67,7 +64,7 @@ final class RedutorChiado {
         int ini, tam;
         final float[] re = new float[N], im = new float[N];
         final float[] suave = new float[BINS], ruido = new float[BINS], ganho = new float[BINS];
-        final float[] gamaAnt = new float[BINS], bruto = new float[BINS];
+        final float[] gamaAnt = new float[BINS];
         int quadros;
 
         Canal(float excesso, float piso, float subida) {
@@ -100,24 +97,22 @@ final class RedutorChiado {
             fft(re, im, false);
             for (int k = 0; k < BINS; k++) {
                 float pot = re[k] * re[k] + im[k] * im[k] + 1e-3f;
-                if (quadros < 16) {   // começo: média dos primeiros quadros
+                if (quadros < 8) {   // começo: média dos primeiros quadros
                     ruido[k] = (ruido[k] * quadros + pot) / (quadros + 1);
                     suave[k] = ruido[k];
                 } else {
-                    suave[k] = 0.9f * suave[k] + 0.1f * pot;
-                    if (pot < 3f * ruido[k]) ruido[k] = 0.98f * ruido[k] + 0.02f * pot;   // provável só ruído
+                    suave[k] = 0.8f * suave[k] + 0.2f * pot;
+                    if (pot < 3f * ruido[k]) ruido[k] = 0.96f * ruido[k] + 0.04f * pot;   // provável só ruído
                     else ruido[k] *= subida;
                     if (suave[k] < ruido[k]) ruido[k] = suave[k];
                 }
-                float gama = pot / (excesso * ruido[k]);                     // SNR a posteriori
+                float lambda = excesso * ruido[k];
+                float gama = pot / lambda;                                    // SNR a posteriori
                 float xi = 0.98f * ganho[k] * ganho[k] * gamaAnt[k] + 0.02f * Math.max(gama - 1f, 0f);
-                bruto[k] = xi / (1f + xi);                                    // Wiener
-                gamaAnt[k] = gama;
-            }
-            for (int k = 0; k < BINS; k++) {   // suaviza entre vizinhas: harmônicos da voz não picotam
-                float g = 0.5f * bruto[k] + 0.25f * bruto[Math.max(k - 1, 0)] + 0.25f * bruto[Math.min(k + 1, BINS - 1)];
+                float g = xi / (1f + xi);                                     // Wiener
                 if (g < piso) g = piso;
                 ganho[k] = g;
+                gamaAnt[k] = gama;
                 re[k] *= g;
                 im[k] *= g;
                 if (k > 0 && k < N / 2) {   // espelho (sinal real)
@@ -127,7 +122,7 @@ final class RedutorChiado {
             }
             quadros++;
             fft(re, im, true);
-            for (int i = 0; i < N; i++) ola[i] += re[i] * JANELA[i] * ESCALA;
+            for (int i = 0; i < N; i++) ola[i] += re[i] * JANELA[i];
             int fim = (ini + tam) % saida.length;
             for (int i = 0; i < SALTO; i++) {
                 saida[fim] = ola[i];
