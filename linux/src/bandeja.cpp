@@ -213,6 +213,8 @@ void Bandeja::mostrarJanela()
 
 void Bandeja::gravar(bool v)
 {
+    if (v && m_grav->gravando())
+        return;   // já está gravando: não corta o arquivo atual
     if (!v) {
         m_grav->parar();
         return;

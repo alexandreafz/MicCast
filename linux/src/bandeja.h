@@ -16,10 +16,10 @@ public:
     explicit Bandeja(QObject *parent = nullptr);
     void iniciar(bool oculto);
     void mostrarJanela();
+    void gravar(bool v);   // usado também pela linha de comando (--gravar)
 
 private:
     void ligar(bool v);
-    void gravar(bool v);
     void redesenhar();
     QPixmap desenharBase(int lado) const;
     void escolherIcone(const QString &tipo);
