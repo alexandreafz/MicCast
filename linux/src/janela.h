@@ -3,7 +3,11 @@
 #include <QTimer>
 #include <QWidget>
 
+class Gravador;
 class QCheckBox;
+class QComboBox;
+class QProgressBar;
+class QTabWidget;
 class QLabel;
 class QPushButton;
 class QSlider;
@@ -14,14 +18,17 @@ class Janela : public QWidget
 {
     Q_OBJECT
 public:
-    explicit Janela(Servidor *srv, QWidget *parent = nullptr);
+    explicit Janela(Servidor *srv, Gravador *grav, QWidget *parent = nullptr);
     void atualizar();          // estado do servidor e ouvintes
     void atualizarMicrofone(); // volume/mudo lidos do pactl
+    void atualizarGravacao();
+    QString pastaGravacao() const;
 
 signals:
     void ligarPedido(bool ligar);
     void portaPedida(int porta);
     void novoTokenPedido();
+    void gravarPedido(bool gravar);
 
 protected:
     void closeEvent(QCloseEvent *e) override;
@@ -30,8 +37,17 @@ protected:
 
 private:
     QString textoEnderecos() const;
+    QWidget *criarAbaGravacao();
+    void definirPasta(const QString &p);
+    QString m_pasta;
 
     Servidor *m_srv;
+    Gravador *m_grav;
+    QTabWidget *m_abas;
+    QPushButton *m_botaoGravar;
+    QLabel *m_tempoGravacao, *m_avisoGravacao, *m_pastaGravacao, *m_ultimaGravacao;
+    QProgressBar *m_nivelGravacao;
+    QTimer m_tiqueGravacao;
     QPushButton *m_botaoLigar;
     QLabel *m_estado;
     QSlider *m_volume;

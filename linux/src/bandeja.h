@@ -6,6 +6,7 @@
 class QAction;
 class QMenu;
 class Janela;
+class Gravador;
 class Servidor;
 
 class Bandeja : public QObject
@@ -18,6 +19,7 @@ public:
 
 private:
     void ligar(bool v);
+    void gravar(bool v);
     void redesenhar();
     QPixmap desenharBase(int lado) const;
     void escolherIcone(const QString &tipo);
@@ -25,6 +27,8 @@ private:
     bool eventFilter(QObject *obj, QEvent *e) override;
 
     Servidor *m_srv;
+    Gravador *m_grav;
+    QAction *m_acaoGravar;
     Janela *m_janela;
     QSystemTrayIcon *m_tray;
     QMenu *m_menu;

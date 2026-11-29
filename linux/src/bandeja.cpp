@@ -1,5 +1,6 @@
 #include "bandeja.h"
 
+#include "gravador.h"
 #include "janela.h"
 #include "servidor.h"
 
@@ -40,7 +41,7 @@ const QStringList OrdemIcones = {"simbolico", "claro", "escuro", "colorido"};
 }
 
 Bandeja::Bandeja(QObject *parent)
-    : QObject(parent), m_srv(new Servidor(this)), m_tray(new QSystemTrayIcon(this)), m_menu(new QMenu)
+    : QObject(parent), m_srv(new Servidor(this)), m_grav(new Gravador(this)), m_tray(new QSystemTrayIcon(this)), m_menu(new QMenu)
 {
     QSettings s;
     if (s.value("servidor/token").toString().isEmpty())
@@ -49,8 +50,15 @@ Bandeja::Bandeja(QObject *parent)
     m_srv->definirFonte(s.value("servidor/fonte", "@DEFAULT_SOURCE@").toString());
     m_srv->definirFormato(s.value("servidor/taxa", 48000).toInt(), s.value("servidor/canais", 1).toInt());
 
-    m_janela = new Janela(m_srv);
+    m_janela = new Janela(m_srv, m_grav);
     connect(m_janela, &Janela::ligarPedido, this, &Bandeja::ligar);
+    connect(m_janela, &Janela::gravarPedido, this, &Bandeja::gravar);
+    connect(m_grav, &Gravador::estadoMudou, this, [this] {
+        redesenhar();
+        if (!m_grav->gravando() && !m_grav->erro().isEmpty())
+            m_tray->showMessage("MicCast", "Gravação interrompida: " + m_grav->erro(), QIcon(":/miccast.svg"), 8000);
+    });
+    connect(qApp, &QCoreApplication::aboutToQuit, m_grav, &Gravador::parar);   // fecha o WAV direito
     connect(m_janela, &Janela::portaPedida, this, [this](int p) {
         QSettings().setValue("servidor/porta", p);
         if (m_srv->ligado() || !m_srv->erro().isEmpty())
@@ -73,6 +81,9 @@ Bandeja::Bandeja(QObject *parent)
     m_acaoLigar = m_menu->addAction("Transmitir");
     m_acaoLigar->setCheckable(true);
     connect(m_acaoLigar, &QAction::triggered, this, &Bandeja::ligar);
+    m_acaoGravar = m_menu->addAction(QIcon::fromTheme("media-record"), "Gravar no PC");
+    m_acaoGravar->setCheckable(true);
+    connect(m_acaoGravar, &QAction::triggered, this, &Bandeja::gravar);
     QAction *aoIniciar = m_menu->addAction("Ligar o servidor ao iniciar");
     aoIniciar->setCheckable(true);
     aoIniciar->setChecked(s.value("servidor/ligarAoIniciar", true).toBool());
@@ -200,6 +211,18 @@ void Bandeja::mostrarJanela()
     m_janela->activateWindow();
 }
 
+void Bandeja::gravar(bool v)
+{
+    if (!v) {
+        m_grav->parar();
+        return;
+    }
+    QSettings s;
+    if (!m_grav->iniciar(m_janela->pastaGravacao(), m_srv->fonte(), m_srv->taxa(), m_srv->canais()))
+        m_tray->showMessage("MicCast", "Não foi possível gravar: " + m_grav->erro(), QIcon(":/miccast.svg"), 8000);
+    redesenhar();
+}
+
 void Bandeja::ligar(bool v)
 {
     QSettings s;
@@ -225,6 +248,13 @@ void Bandeja::redesenhar()
             p.setOpacity(0.4);   // desligado: ícone apagado
         p.drawPixmap(0, 0, desenharBase(lado));
         p.setOpacity(1);
+        if (m_grav->gravando()) {
+            // gravando no PC: pontinho vermelho discreto no canto superior direito
+            const qreal d = 20;
+            p.setPen(QPen(QColor(255, 255, 255, 200), 2));
+            p.setBrush(QColor("#e53935"));
+            p.drawEllipse(QRectF(lado - d - 1, 1, d, d));
+        }
         if (lig && n > 0) {
             // bolinha discreta no canto inferior direito = alguém ouvindo
             const QString t = n > 9 ? "9+" : QString::number(n);
@@ -250,8 +280,12 @@ void Bandeja::redesenhar()
         estado = QString("pronto na porta %1").arg(m_srv->porta());
     else
         estado = QString("transmitindo para %1").arg(m_srv->ouvintes().join(", "));
+    if (m_grav->gravando())
+        estado += "\n● gravando no PC";
     m_tray->setToolTip("MicCast — " + estado);
-    m_acaoEstado->setText("MicCast — " + estado);
+    m_acaoGravar->setChecked(m_grav->gravando());
+    m_acaoGravar->setText(m_grav->gravando() ? "Parar gravação no PC" : "Gravar no PC");
+    m_acaoEstado->setText("MicCast — " + estado.section('\n', 0, 0));
     m_acaoLigar->setChecked(lig);
     m_janela->atualizar();
 }

@@ -1,7 +1,17 @@
 #include "janela.h"
 
+#include "dsp.h"
+#include "gravador.h"
 #include "servidor.h"
 
+#include <QComboBox>
+#include <QDir>
+#include <QDesktopServices>
+#include <QFileDialog>
+#include <QFileInfo>
+#include <QProgressBar>
+#include <QTabWidget>
+#include <QUrl>
 #include <QApplication>
 #include <QCheckBox>
 #include <QClipboard>
@@ -19,12 +29,14 @@
 #include <QSysInfo>
 #include <QVBoxLayout>
 
-Janela::Janela(Servidor *srv, QWidget *parent) : QWidget(parent), m_srv(srv)
+Janela::Janela(Servidor *srv, Gravador *grav, QWidget *parent) : QWidget(parent), m_srv(srv), m_grav(grav)
 {
     setWindowTitle("MicCast");
     setWindowIcon(QIcon(":/miccast.svg"));
 
     auto *raiz = new QVBoxLayout(this);
+    auto *abaTransmissao = new QWidget;
+    auto *layTrans = new QVBoxLayout(abaTransmissao);
 
     // ligar / desligar
     auto *linhaLigar = new QHBoxLayout;
@@ -36,7 +48,7 @@ Janela::Janela(Servidor *srv, QWidget *parent) : QWidget(parent), m_srv(srv)
     m_estado = new QLabel;
     m_estado->setWordWrap(true);
     linhaLigar->addWidget(m_estado, 1);
-    raiz->addLayout(linhaLigar);
+    layTrans->addLayout(linhaLigar);
 
     // microfone
     auto *grupoMic = new QGroupBox("Microfone");
@@ -62,7 +74,7 @@ Janela::Janela(Servidor *srv, QWidget *parent) : QWidget(parent), m_srv(srv)
     m_fonte->setStyleSheet("color: palette(placeholder-text);");
     m_fonte->setWordWrap(true);
     formMic->addWidget(m_fonte);
-    raiz->addWidget(grupoMic);
+    raiz->addWidget(grupoMic);   // microfone vale para transmissão e gravação
 
     m_aplicarVolume.setSingleShot(true);
     m_aplicarVolume.setInterval(80);
@@ -111,8 +123,15 @@ Janela::Janela(Servidor *srv, QWidget *parent) : QWidget(parent), m_srv(srv)
     });
     linhaToken->addWidget(novo);
     form->addRow("Token:", linhaToken);
-    raiz->addWidget(grupoCel);
-    raiz->addStretch();
+    layTrans->addWidget(grupoCel);
+    layTrans->addStretch();
+
+    m_abas = new QTabWidget;
+    m_abas->addTab(abaTransmissao, QIcon::fromTheme("network-wireless"), "Transmissão");
+    m_abas->addTab(criarAbaGravacao(), QIcon::fromTheme("media-record"), "Gravação");
+    m_abas->setCurrentIndex(QSettings().value("janela/aba", 0).toInt());
+    connect(m_abas, &QTabWidget::currentChanged, this, [](int i) { QSettings().setValue("janela/aba", i); });
+    raiz->addWidget(m_abas, 1);
 
     // o celular pode mudar o volume: relê enquanto a janela está aberta
     m_releitura.setInterval(2000);
@@ -122,8 +141,158 @@ Janela::Janela(Servidor *srv, QWidget *parent) : QWidget(parent), m_srv(srv)
     });
     m_releitura.start();
 
-    resize(460, 0);
+    resize(480, 0);
     atualizar();
+    atualizarGravacao();
+}
+
+QWidget *Janela::criarAbaGravacao()
+{
+    QSettings s;
+    auto *aba = new QWidget;
+    auto *lay = new QVBoxLayout(aba);
+
+    auto *linha = new QHBoxLayout;
+    m_botaoGravar = new QPushButton;
+    m_botaoGravar->setMinimumHeight(36);
+    m_botaoGravar->setCheckable(true);
+    connect(m_botaoGravar, &QPushButton::clicked, this, [this](bool v) { emit gravarPedido(v); });
+    linha->addWidget(m_botaoGravar);
+    m_tempoGravacao = new QLabel;
+    QFont f = m_tempoGravacao->font();
+    f.setPointSizeF(f.pointSizeF() * 1.3);
+    m_tempoGravacao->setFont(f);
+    linha->addWidget(m_tempoGravacao, 1);
+    lay->addLayout(linha);
+
+    m_nivelGravacao = new QProgressBar;
+    m_nivelGravacao->setRange(0, 100);
+    m_nivelGravacao->setTextVisible(false);
+    m_nivelGravacao->setMaximumHeight(10);
+    lay->addWidget(m_nivelGravacao);
+
+    m_avisoGravacao = new QLabel;
+    m_avisoGravacao->setStyleSheet("color: #d32f2f;");
+    m_avisoGravacao->setWordWrap(true);
+    m_avisoGravacao->hide();
+    lay->addWidget(m_avisoGravacao);
+
+    auto *grupoRuido = new QGroupBox("Redução de ruído (vai para o arquivo)");
+    auto *form = new QFormLayout(grupoRuido);
+    auto *filtro = new QComboBox;
+    filtro->addItems(FiltroGraves::nomes());
+    filtro->setCurrentIndex(qBound(0, s.value("gravacao/filtro", 0).toInt(), 3));
+    form->addRow("Ruído grave (vento, ar, ronco):", filtro);
+    auto *redutor = new QComboBox;
+    redutor->addItems(RedutorChiado::nomes());
+    redutor->setCurrentIndex(qBound(0, s.value("gravacao/redutor", 0).toInt(), 3));
+    form->addRow("Redutor de chiado:", redutor);
+    m_grav->definirNivelFiltro(filtro->currentIndex());
+    m_grav->definirNivelRedutor(redutor->currentIndex());
+    connect(filtro, &QComboBox::currentIndexChanged, this, [this](int i) {
+        m_grav->definirNivelFiltro(i);
+        QSettings().setValue("gravacao/filtro", i);
+    });
+    connect(redutor, &QComboBox::currentIndexChanged, this, [this](int i) {
+        m_grav->definirNivelRedutor(i);
+        QSettings().setValue("gravacao/redutor", i);
+    });
+    lay->addWidget(grupoRuido);
+
+    auto *grupoArq = new QGroupBox("Arquivos (WAV)");
+    auto *formArq = new QFormLayout(grupoArq);
+    auto *linhaPasta = new QHBoxLayout;
+    m_pastaGravacao = new QLabel;
+    m_pastaGravacao->setMinimumWidth(120);
+    m_pastaGravacao->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    definirPasta(s.value("gravacao/pasta", Gravador::pastaPadrao()).toString());
+    linhaPasta->addWidget(m_pastaGravacao, 1);
+    auto *escolher = new QPushButton(QIcon::fromTheme("folder-open"), "Escolher…");
+    connect(escolher, &QPushButton::clicked, this, [this] {
+        const QString p = QFileDialog::getExistingDirectory(this, "Pasta das gravações", m_pasta);
+        if (p.isEmpty())
+            return;
+        definirPasta(p);
+        QSettings().setValue("gravacao/pasta", p);
+    });
+    linhaPasta->addWidget(escolher);
+    auto *abrir = new QPushButton(QIcon::fromTheme("document-open-folder"), "Abrir");
+    connect(abrir, &QPushButton::clicked, this, [this] {
+        QDir().mkpath(m_pasta);
+        QDesktopServices::openUrl(QUrl::fromLocalFile(m_pasta));
+    });
+    linhaPasta->addWidget(abrir);
+    formArq->addRow("Pasta:", linhaPasta);
+    m_ultimaGravacao = new QLabel("—");
+    m_ultimaGravacao->setTextFormat(Qt::RichText);
+    m_ultimaGravacao->setWordWrap(true);
+    connect(m_ultimaGravacao, &QLabel::linkActivated, this,
+            [](const QString &l) { QDesktopServices::openUrl(QUrl(l)); });
+    formArq->addRow("Última:", m_ultimaGravacao);
+    auto *obs = new QLabel("48 kHz mono ≈ 340 MB por hora. Grava direto no PC, mesmo com a transmissão desligada.");
+    obs->setStyleSheet("color: palette(placeholder-text);");
+    obs->setWordWrap(true);
+    formArq->addRow(obs);
+    lay->addWidget(grupoArq);
+    lay->addStretch();
+
+    m_tiqueGravacao.setInterval(100);
+    connect(&m_tiqueGravacao, &QTimer::timeout, this, [this] {
+        if (isVisible())
+            atualizarGravacao();
+    });
+    connect(m_grav, &Gravador::estadoMudou, this, &Janela::atualizarGravacao);
+    return aba;
+}
+
+QString Janela::pastaGravacao() const
+{
+    return m_pasta;
+}
+
+void Janela::definirPasta(const QString &p)
+{
+    m_pasta = p;
+    QString mostrar = p;
+    if (mostrar.startsWith(QDir::homePath()))
+        mostrar.replace(0, QDir::homePath().size(), "~");
+    m_pastaGravacao->setText(m_pastaGravacao->fontMetrics().elidedText(mostrar, Qt::ElideMiddle, 260));
+    m_pastaGravacao->setToolTip(p);
+}
+
+void Janela::atualizarGravacao()
+{
+    const bool g = m_grav->gravando();
+    if (g && !m_tiqueGravacao.isActive())
+        m_tiqueGravacao.start();
+    else if (!g)
+        m_tiqueGravacao.stop();
+    m_botaoGravar->setChecked(g);
+    m_botaoGravar->setText(g ? "Parar gravação" : "Gravar");
+    m_botaoGravar->setIcon(QIcon::fromTheme(g ? "media-playback-stop" : "media-record"));
+    if (g) {
+        const qint64 s = m_grav->segundos();
+        m_tempoGravacao->setText(QString("● %1:%2:%3   %4 MB")
+                                     .arg(s / 3600, 2, 10, QChar('0'))
+                                     .arg((s / 60) % 60, 2, 10, QChar('0'))
+                                     .arg(s % 60, 2, 10, QChar('0'))
+                                     .arg(m_grav->bytes() / 1048576.0, 0, 'f', 1));
+        m_tempoGravacao->setStyleSheet("color: #d32f2f;");
+    } else {
+        m_tempoGravacao->setText(m_grav->erro().isEmpty() ? "Parado" : "Erro: " + m_grav->erro());
+        m_tempoGravacao->setStyleSheet("");
+    }
+    const int alvo = qRound(m_grav->nivel() * 100);
+    m_nivelGravacao->setValue(qMax(alvo, int(m_nivelGravacao->value() * 0.8)));
+    const QString u = m_grav->ultimoArquivo();
+    if (!u.isEmpty())
+        m_ultimaGravacao->setText(QString("<a href=\"%1\">%2</a>")
+                                      .arg(QUrl::fromLocalFile(u).toString(), QFileInfo(u).fileName().toHtmlEscaped()));
+    // aviso quando o microfone vai gravar silêncio
+    const bool mudo = m_mudo->isChecked(), zero = m_volume->isEnabled() && m_volume->value() == 0;
+    m_avisoGravacao->setVisible(mudo || zero);
+    m_avisoGravacao->setText(mudo ? "Atenção: o microfone está no MUDO — a gravação ficará em silêncio."
+                                  : "Atenção: a potência do microfone está em 0% — a gravação ficará em silêncio.");
 }
 
 QString Janela::textoEnderecos() const
@@ -183,6 +352,7 @@ void Janela::atualizarMicrofone()
     m_mudo->setChecked(m_srv->mudo());
     m_fonte->setText(m_srv->nomeFonte());
     m_preenchendo = false;
+    atualizarGravacao();
 }
 
 void Janela::showEvent(QShowEvent *e)
