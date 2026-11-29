@@ -73,6 +73,10 @@ Bandeja::Bandeja(QObject *parent)
     m_acaoLigar = m_menu->addAction("Transmitir");
     m_acaoLigar->setCheckable(true);
     connect(m_acaoLigar, &QAction::triggered, this, &Bandeja::ligar);
+    QAction *aoIniciar = m_menu->addAction("Ligar o servidor ao iniciar");
+    aoIniciar->setCheckable(true);
+    aoIniciar->setChecked(s.value("servidor/ligarAoIniciar", true).toBool());
+    connect(aoIniciar, &QAction::toggled, this, [](bool v) { QSettings().setValue("servidor/ligarAoIniciar", v); });
     m_acaoMudo = m_menu->addAction("Microfone mudo");
     m_acaoMudo->setCheckable(true);
     connect(m_acaoMudo, &QAction::triggered, this, [this](bool v) {
@@ -161,8 +165,25 @@ Bandeja::Bandeja(QObject *parent)
 void Bandeja::iniciar(bool oculto)
 {
     QSettings s;
-    if (s.value("servidor/ligado", true).toBool())
+    s.remove("servidor/ligado");   // antigo: lembrava o último estado; agora é a opção do menu
+    if (s.value("servidor/ligarAoIniciar", true).toBool())
         ligar(true);
+    if (s.value("servidor/ligarAoIniciar", true).toBool() && !m_srv->ligado()) {
+        // porta ainda presa (ex.: instância anterior fechando): tenta de novo a cada 5 s por 1 min
+        auto *tentativas = new int(0);
+        auto *t = new QTimer(this);
+        connect(t, &QTimer::timeout, this, [this, t, tentativas] {
+            if (m_srv->ligado() || ++*tentativas > 12) {
+                t->deleteLater();
+                delete tentativas;
+                return;
+            }
+            if (m_srv->erro().isEmpty())   // usuário desligou de propósito nesse meio tempo
+                return;
+            ligar(true);
+        });
+        t->start(5000);
+    }
     redesenhar();
     m_tray->show();
     if (!oculto && !s.value("janela/iniciarOculto", true).toBool())
@@ -182,7 +203,6 @@ void Bandeja::mostrarJanela()
 void Bandeja::ligar(bool v)
 {
     QSettings s;
-    s.setValue("servidor/ligado", v);
     if (v)
         m_srv->ligar(quint16(s.value("servidor/porta", 8765).toInt()));
     else

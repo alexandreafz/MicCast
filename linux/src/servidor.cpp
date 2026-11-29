@@ -79,6 +79,7 @@ bool Servidor::ligar(quint16 porta)
 void Servidor::desligar()
 {
     const bool estava = m_srv->isListening();
+    m_erro.clear();
     m_srv->close();
     // derruba quem estiver conectado (o processo parec morre junto)
     const auto socks = m_srv->findChildren<QTcpSocket *>();
