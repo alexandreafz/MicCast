@@ -223,13 +223,19 @@ QWidget *Janela::criarAbaGravacao()
     });
     linhaPasta->addWidget(abrir);
     formArq->addRow("Pasta:", linhaPasta);
+    m_formato = new QComboBox;
+    m_formato->addItems(Gravador::nomesFormatos());
+    m_formato->setCurrentIndex(qBound(0, s.value("gravacao/formato", 0).toInt(), 1));   // padrão: WAV
+    connect(m_formato, &QComboBox::currentIndexChanged, this,
+            [](int i) { QSettings().setValue("gravacao/formato", i); });
+    formArq->addRow("Formato:", m_formato);
     m_ultimaGravacao = new QLabel("—");
     m_ultimaGravacao->setTextFormat(Qt::RichText);
     m_ultimaGravacao->setWordWrap(true);
     connect(m_ultimaGravacao, &QLabel::linkActivated, this,
             [](const QString &l) { QDesktopServices::openUrl(QUrl(l)); });
     formArq->addRow("Última:", m_ultimaGravacao);
-    auto *obs = new QLabel("48 kHz mono ≈ 340 MB por hora. Grava direto no PC, mesmo com a transmissão desligada.");
+    auto *obs = new QLabel("O formato vale a partir da próxima gravação. Grava direto no PC, mesmo com a transmissão desligada.");
     obs->setStyleSheet("color: palette(placeholder-text);");
     obs->setWordWrap(true);
     formArq->addRow(obs);
@@ -243,6 +249,11 @@ QWidget *Janela::criarAbaGravacao()
     });
     connect(m_grav, &Gravador::estadoMudou, this, &Janela::atualizarGravacao);
     return aba;
+}
+
+int Janela::formatoGravacao() const
+{
+    return m_formato->currentIndex();
 }
 
 QString Janela::pastaGravacao() const
@@ -268,6 +279,7 @@ void Janela::atualizarGravacao()
     else if (!g)
         m_tiqueGravacao.stop();
     m_botaoGravar->setChecked(g);
+    m_formato->setEnabled(!g);
     m_botaoGravar->setText(g ? "Parar gravação" : "Gravar");
     m_botaoGravar->setIcon(QIcon::fromTheme(g ? "media-playback-stop" : "media-record"));
     if (g) {

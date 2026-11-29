@@ -129,6 +129,8 @@ final class Config {
         int n = prefs(c).getInt("redutor", 0);
         return n >= 0 && n < RedutorChiado.NOMES.length ? n : 0;
     }
+    /** Formato da gravação: 0 = WAV (padrão), 1 = Opus. */
+    static int formatoGravacao(Context c) { return prefs(c).getInt("formato", 0) == 1 ? 1 : 0; }
     /** Ao tocar em Ouvir: tirar o mudo do microfone do computador. */
     static boolean desmutarAoOuvir(Context c) { return prefs(c).getBoolean("desmutar", true); }
     /** Ao tocar em Ouvir: começar com a potência em 0%. */

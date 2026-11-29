@@ -1,6 +1,7 @@
 #include "gravador.h"
 
 #include "dsp.h"
+#include "oggopus.h"
 
 #include <QDir>
 #include <QProcess>
@@ -16,6 +17,11 @@ Gravador::~Gravador()
     parar();
 }
 
+QStringList Gravador::nomesFormatos()
+{
+    return {"WAV (sem perda, ~340 MB por hora)", "Opus (compacto, ~14 MB por hora)"};
+}
+
 QString Gravador::pastaPadrao()
 {
     QString musica = QStandardPaths::writableLocation(QStandardPaths::MusicLocation);
@@ -24,7 +30,7 @@ QString Gravador::pastaPadrao()
     return musica + "/MicCast";
 }
 
-bool Gravador::iniciar(const QString &pasta, const QString &fonte, int taxa, int canais)
+bool Gravador::iniciar(const QString &pasta, const QString &fonte, int taxa, int canais, int formato)
 {
     parar();
     m_erro.clear();
@@ -35,9 +41,22 @@ bool Gravador::iniciar(const QString &pasta, const QString &fonte, int taxa, int
         emit estadoMudou();
         return false;
     }
-    const QString nome = "MicCast-" + QDateTime::currentDateTime().toString("yyyy-MM-dd-HHmmss") + ".wav";
-    m_arquivo.setFileName(QDir(pasta).filePath(nome));
-    if (!m_arquivo.open(QIODevice::ReadWrite | QIODevice::Truncate)) {
+    const QString base = "MicCast-" + QDateTime::currentDateTime().toString("yyyy-MM-dd-HHmmss");
+    m_opus.reset();
+    if (formato == Opus) {
+        m_opus = std::make_unique<OggOpus>();
+        const QString caminho = QDir(pasta).filePath(base + ".opus");
+        m_arquivo.setFileName(caminho);   // só para nome/último arquivo; quem escreve é o OggOpus
+        if (!m_opus->abrir(caminho, taxa, canais, &m_erro)) {
+            m_opus.reset();
+            emit estadoMudou();
+            return false;
+        }
+    }
+    const QString nome = base + ".wav";
+    if (!m_opus)
+        m_arquivo.setFileName(QDir(pasta).filePath(nome));
+    if (!m_opus && !m_arquivo.open(QIODevice::ReadWrite | QIODevice::Truncate)) {
         m_erro = "não foi possível criar " + m_arquivo.fileName();
         emit estadoMudou();
         return false;
@@ -46,7 +65,8 @@ bool Gravador::iniciar(const QString &pasta, const QString &fonte, int taxa, int
     m_resto.clear();
     m_filtro.reset();
     m_redutor.reset();
-    escreverCabecalho();
+    if (!m_opus)
+        escreverCabecalho();
 
     m_proc = new QProcess(this);
     m_proc->setStandardErrorFile(QProcess::nullDevice());
@@ -64,6 +84,10 @@ bool Gravador::iniciar(const QString &pasta, const QString &fonte, int taxa, int
         m_erro = "não foi possível iniciar o parec";
         m_proc->deleteLater();
         m_proc = nullptr;
+        if (m_opus) {
+            m_opus->fechar();
+            m_opus.reset();
+        }
         m_arquivo.remove();
         emit estadoMudou();
         return false;
@@ -110,6 +134,15 @@ void Gravador::ler()
         pico = std::max(pico, std::abs(int(a[i])));
     m_nivel = pico / 32768.f;
 
+    if (m_opus) {
+        if (!m_opus->escrever(a, quadros)) {
+            m_erro = "erro ao gravar no disco (cheio?)";
+            parar();
+            return;
+        }
+        m_dados = m_opus->bytes();
+        return;
+    }
     if (m_arquivo.write(d) != d.size()) {
         m_erro = "erro ao gravar no disco (cheio?)";
         parar();
@@ -157,8 +190,13 @@ void Gravador::parar()
     p->kill();
     p->waitForFinished(1000);
     p->deleteLater();
-    escreverCabecalho();
-    m_arquivo.close();
+    if (m_opus) {
+        m_opus->fechar();
+        m_opus.reset();
+    } else {
+        escreverCabecalho();
+        m_arquivo.close();
+    }
     m_ultimo = m_arquivo.fileName();
     m_nivel = 0;
     m_filtro.reset();

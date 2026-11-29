@@ -9,6 +9,7 @@
 class QProcess;
 class FiltroGraves;
 class RedutorChiado;
+class OggOpus;
 
 // Grava o microfone direto no PC em WAV 16 bits, com filtro de graves e redutor de chiado
 // opcionais (os mesmos do app). Independe da transmissão para o celular.
@@ -21,7 +22,10 @@ public:
 
     static QString pastaPadrao();
 
-    bool iniciar(const QString &pasta, const QString &fonte, int taxa, int canais);
+    enum Formato { Wav = 0, Opus = 1 };
+    static QStringList nomesFormatos();
+
+    bool iniciar(const QString &pasta, const QString &fonte, int taxa, int canais, int formato = Wav);
     void parar();
     bool gravando() const { return m_proc != nullptr; }
 
@@ -52,6 +56,7 @@ private:
     int m_nivelFiltro = 0, m_nivelRedutor = 0;
     std::unique_ptr<FiltroGraves> m_filtro;
     std::unique_ptr<RedutorChiado> m_redutor;
+    std::unique_ptr<OggOpus> m_opus;   // só no formato Opus; o WAV segue pelo m_arquivo
     QElapsedTimer m_relogio;
     float m_nivel = 0;
     QString m_ultimo, m_erro;

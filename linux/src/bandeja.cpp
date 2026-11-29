@@ -218,7 +218,8 @@ void Bandeja::gravar(bool v)
         return;
     }
     QSettings s;
-    if (!m_grav->iniciar(m_janela->pastaGravacao(), m_srv->fonte(), m_srv->taxa(), m_srv->canais()))
+    if (!m_grav->iniciar(m_janela->pastaGravacao(), m_srv->fonte(), m_srv->taxa(), m_srv->canais(),
+                         m_janela->formatoGravacao()))
         m_tray->showMessage("MicCast", "Não foi possível gravar: " + m_grav->erro(), QIcon(":/miccast.svg"), 8000);
     redesenhar();
 }

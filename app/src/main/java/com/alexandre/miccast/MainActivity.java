@@ -117,6 +117,22 @@ public class MainActivity extends Activity {
             public void onNothingSelected(AdapterView<?> a) {}
         });
 
+        Spinner formato = findViewById(R.id.formato);
+        ArrayAdapter<String> adFmt = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item,
+                new String[]{"WAV (sem perda, ~340 MB por hora)", "Opus (compacto, ~14 MB por hora)"});
+        adFmt.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        formato.setAdapter(adFmt);
+        formato.setSelection(Config.formatoGravacao(this), false);
+        formato.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> a, View v, int pos, long id) {
+                Config.prefs(MainActivity.this).edit().putInt("formato", pos).apply();
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> a) {}
+        });
+
         Spinner redutor = findViewById(R.id.redutor);
         ArrayAdapter<String> adRed = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, RedutorChiado.NOMES);
         adRed.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
@@ -312,9 +328,9 @@ public class MainActivity extends Activity {
         if (i.getItemId() == R.id.m_gravacoes) {
             new AlertDialog.Builder(this)
                     .setTitle("Gravações")
-                    .setMessage("Os arquivos WAV ficam em\n\n" + Gravador.pasta()
+                    .setMessage("As gravações (WAV ou Opus) ficam em\n\n" + Gravador.pasta()
                             + "\n\nna memória interna do celular. Aparecem em qualquer app de música "
-                            + "ou gerenciador de arquivos.\n\nTamanho: cerca de 340 MB por hora (48 kHz mono).")
+                            + "ou gerenciador de arquivos.\n\nTamanho por hora (48 kHz mono): WAV ~340 MB, Opus ~14 MB.")
                     .setPositiveButton("OK", null).show();
             return true;
         }
@@ -325,7 +341,8 @@ public class MainActivity extends Activity {
         if (Estado.uriUltimaGravacao == null) return;
         try {
             startActivity(new Intent(Intent.ACTION_VIEW)
-                    .setDataAndType(Estado.uriUltimaGravacao, "audio/x-wav")
+                    .setDataAndType(Estado.uriUltimaGravacao,
+                            Estado.ultimaGravacao != null && Estado.ultimaGravacao.endsWith(".ogg") ? "audio/ogg" : "audio/x-wav")
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
         } catch (Exception e) {
             Toast.makeText(this, "Nenhum app para tocar WAV", Toast.LENGTH_SHORT).show();

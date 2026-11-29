@@ -47,7 +47,8 @@ public class AudioService extends Service {
     private RedutorChiado redutor;
 
     private final Object travaGravacao = new Object();
-    private Gravador gravador;
+    private Gravador gravador;          // WAV
+    private GravadorOpus gravadorOpus;  // Opus (opcional)
 
     private PowerManager.WakeLock wake;
     private WifiManager.WifiLock wifi;
@@ -307,6 +308,20 @@ public class AudioService extends Service {
                 return;
             }
             try {
+                // Opus: escolhido no começo de cada arquivo; o caminho do WAV abaixo fica como era
+                if (gravadorOpus != null || (gravador == null && Config.formatoGravacao(this) == 1)) {
+                    if (gravadorOpus != null && (gravadorOpus.taxa != taxa || gravadorOpus.canais != canais)) {
+                        fecharGravadorTravado();
+                    }
+                    if (gravadorOpus == null) {
+                        gravadorOpus = new GravadorOpus(this, taxa, canais);
+                        Estado.nomeGravacao = gravadorOpus.nome;
+                        atualizarNotificacao(true);
+                    }
+                    gravadorOpus.escrever(b, b.length);
+                    Estado.bytesGravados = gravadorOpus.bytes();
+                    return;
+                }
                 if (gravador != null && (gravador.taxa != taxa || gravador.canais != canais)) {
                     fecharGravadorTravado();   // formato mudou no servidor: começa outro arquivo
                 }
@@ -333,6 +348,13 @@ public class AudioService extends Service {
     }
 
     private void fecharGravadorTravado() {
+        if (gravadorOpus != null) {
+            gravadorOpus.fechar();
+            Estado.ultimaGravacao = gravadorOpus.nome;
+            Estado.uriUltimaGravacao = gravadorOpus.uri;
+            Estado.nomeGravacao = null;
+            gravadorOpus = null;
+        }
         if (gravador == null) return;
         gravador.fechar();
         Estado.ultimaGravacao = gravador.nome;

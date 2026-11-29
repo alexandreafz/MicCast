@@ -24,7 +24,7 @@ Version: $VERSION
 Architecture: amd64
 Maintainer: Alexandre <alexanndre@gmail.com>
 Installed-Size: $SIZE
-Depends: libqt6widgets6, libqt6network6, libqt6svg6, pulseaudio-utils
+Depends: libqt6widgets6, libqt6network6, libqt6svg6, pulseaudio-utils, libopus0, libogg0
 Section: sound
 Priority: optional
 Description: Transmite o microfone para o celular (MicCast)

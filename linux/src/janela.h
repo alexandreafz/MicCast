@@ -23,6 +23,7 @@ public:
     void atualizarMicrofone(); // volume/mudo lidos do pactl
     void atualizarGravacao();
     QString pastaGravacao() const;
+    int formatoGravacao() const;
 
 signals:
     void ligarPedido(bool ligar);
@@ -47,6 +48,7 @@ private:
     QPushButton *m_botaoGravar;
     QLabel *m_tempoGravacao, *m_avisoGravacao, *m_pastaGravacao, *m_ultimaGravacao;
     QProgressBar *m_nivelGravacao;
+    QComboBox *m_formato;
     QTimer m_tiqueGravacao;
     QPushButton *m_botaoLigar;
     QLabel *m_estado;
