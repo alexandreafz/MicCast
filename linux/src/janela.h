@@ -24,6 +24,8 @@ public:
     void atualizarGravacao();
     QString pastaGravacao() const;
     int formatoGravacao() const;
+    void definirNivelFiltro(int n);
+    void definirNivelRedutor(int n);
 
 signals:
     void ligarPedido(bool ligar);
@@ -48,7 +50,7 @@ private:
     QPushButton *m_botaoGravar;
     QLabel *m_tempoGravacao, *m_avisoGravacao, *m_pastaGravacao, *m_ultimaGravacao;
     QProgressBar *m_nivelGravacao;
-    QComboBox *m_formato;
+    QComboBox *m_formato, *m_comboFiltro, *m_comboRedutor;
     QTimer m_tiqueGravacao;
     QPushButton *m_botaoLigar;
     QLabel *m_estado;

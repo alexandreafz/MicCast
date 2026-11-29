@@ -179,11 +179,13 @@ QWidget *Janela::criarAbaGravacao()
 
     auto *grupoRuido = new QGroupBox("Redução de ruído (vai para o arquivo)");
     auto *form = new QFormLayout(grupoRuido);
-    auto *filtro = new QComboBox;
+    m_comboFiltro = new QComboBox;
+    auto *filtro = m_comboFiltro;
     filtro->addItems(FiltroGraves::nomes());
     filtro->setCurrentIndex(qBound(0, s.value("gravacao/filtro", 0).toInt(), 3));
     form->addRow("Ruído grave (vento, ar, ronco):", filtro);
-    auto *redutor = new QComboBox;
+    m_comboRedutor = new QComboBox;
+    auto *redutor = m_comboRedutor;
     redutor->addItems(RedutorChiado::nomes());
     redutor->setCurrentIndex(qBound(0, s.value("gravacao/redutor", 0).toInt(), 3));
     form->addRow("Redutor de chiado:", redutor);
@@ -249,6 +251,16 @@ QWidget *Janela::criarAbaGravacao()
     });
     connect(m_grav, &Gravador::estadoMudou, this, &Janela::atualizarGravacao);
     return aba;
+}
+
+void Janela::definirNivelFiltro(int n)
+{
+    m_comboFiltro->setCurrentIndex(qBound(0, n, 3));   // o sinal do combo grava a opção e avisa o gravador
+}
+
+void Janela::definirNivelRedutor(int n)
+{
+    m_comboRedutor->setCurrentIndex(qBound(0, n, 3));
 }
 
 int Janela::formatoGravacao() const

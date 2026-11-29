@@ -1,5 +1,6 @@
 #include "bandeja.h"
 
+#include "dsp.h"
 #include "gravador.h"
 #include "janela.h"
 #include "servidor.h"
@@ -209,6 +210,66 @@ void Bandeja::mostrarJanela()
     m_janela->setWindowState((m_janela->windowState() & ~Qt::WindowMinimized) | Qt::WindowActive);
     m_janela->raise();
     m_janela->activateWindow();
+}
+
+QString Bandeja::executar(const QStringList &comandos)
+{
+    QStringList saida;
+    for (const QString &linha : comandos) {
+        const QString cmd = linha.section(' ', 0, 0), arg = linha.section(' ', 1);
+        if (cmd == "potencia") {
+            if (m_srv->definirVolume(arg.toInt())) {
+                m_janela->atualizarMicrofone();
+                saida << QString("Potência do microfone: %1%").arg(m_srv->volume());
+            } else {
+                saida << "Erro: não foi possível mudar a potência (pactl)";
+            }
+        } else if (cmd == "filtro") {
+            m_janela->definirNivelFiltro(arg.toInt());
+        } else if (cmd == "redutor") {
+            m_janela->definirNivelRedutor(arg.toInt());
+        } else if (cmd == "gravar") {
+            gravar(true);
+        } else if (cmd == "mostrar") {
+            mostrarJanela();
+        } else if (cmd == "status") {
+            saida << textoStatus();
+        }
+    }
+    return saida.join('\n');
+}
+
+QString Bandeja::textoStatus() const
+{
+    QSettings s;
+    QStringList t;
+    t << "MicCast " APP_VERSION " — aberto";
+    const int v = m_srv->volume();
+    t << QString("Microfone:   %1 — potência %2, mudo: %3")
+             .arg(m_srv->nomeFonte(), v >= 0 ? QString("%1%").arg(v) : "?", m_srv->mudo() ? "SIM" : "não");
+    if (m_grav->gravando()) {
+        const qint64 seg = m_grav->segundos();
+        t << QString("Gravação:    GRAVANDO há %1:%2:%3 (%4 MB) → %5")
+                 .arg(seg / 3600, 2, 10, QChar('0')).arg((seg / 60) % 60, 2, 10, QChar('0'))
+                 .arg(seg % 60, 2, 10, QChar('0')).arg(m_grav->bytes() / 1048576.0, 0, 'f', 1)
+                 .arg(m_grav->arquivoAtual());
+    } else {
+        t << "Gravação:    parada" + (m_grav->ultimoArquivo().isEmpty() ? QString()
+                                                                       : " (última: " + m_grav->ultimoArquivo() + ")");
+        if (!m_grav->erro().isEmpty())
+            t << "             último erro: " + m_grav->erro();
+    }
+    t << "  Formato:   " + Gravador::nomesFormatos().value(m_janela->formatoGravacao());
+    t << "  Filtro de ruído grave: " + FiltroGraves::nomes().value(qBound(0, s.value("gravacao/filtro", 0).toInt(), 3));
+    t << "  Redutor de chiado:     " + RedutorChiado::nomes().value(qBound(0, s.value("gravacao/redutor", 0).toInt(), 3));
+    t << "  Pasta:     " + m_janela->pastaGravacao();
+    if (m_srv->ligado())
+        t << QString("Transmissão: ligada na porta %1 — %2").arg(m_srv->porta())
+                 .arg(m_srv->ouvintes().isEmpty() ? QString("ninguém ouvindo")
+                                                  : "ouvindo: " + m_srv->ouvintes().join(", "));
+    else
+        t << "Transmissão: desligada" + (m_srv->erro().isEmpty() ? QString() : " (" + m_srv->erro() + ")");
+    return t.join('\n');
 }
 
 void Bandeja::gravar(bool v)

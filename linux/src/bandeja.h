@@ -17,6 +17,10 @@ public:
     void iniciar(bool oculto);
     void mostrarJanela();
     void gravar(bool v);   // usado também pela linha de comando (--gravar)
+    // comandos da linha de comando (outra instância): "potencia N", "filtro N", "redutor N",
+    // "status", "gravar", "mostrar". Devolve o texto para mostrar no terminal.
+    QString executar(const QStringList &comandos);
+    QString textoStatus() const;
 
 private:
     void ligar(bool v);
