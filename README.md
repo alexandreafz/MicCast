@@ -138,7 +138,7 @@ If MicCast helped you, consider buying me a coffee:
 
 <a href="https://buymeacoffee.com/alexandreafz"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy me a coffee" height="60" width="217"></a>
 
-**Author:** Alexandre Ferreira — [github.com/alexandreafz](https://github.com/alexandreafz)
+**Author:** Alexandre Ferreira — [github.com/alexandreafz/alexandreafz](https://github.com/alexandreafz/alexandreafz)
 
 **License:** [MIT](LICENSE). Tailscale is a trademark of Tailscale Inc.; Android is a trademark of
 Google LLC. MicCast is not affiliated with any of these companies.
@@ -280,7 +280,7 @@ Se o MicCast te ajudou, considere me pagar um café:
 
 <a href="https://buymeacoffee.com/alexandreafz"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Me pague um café" height="60" width="217"></a>
 
-**Autor:** Alexandre Ferreira — [github.com/alexandreafz](https://github.com/alexandreafz)
+**Autor:** Alexandre Ferreira — [github.com/alexandreafz/alexandreafz](https://github.com/alexandreafz/alexandreafz)
 
 **Licença:** [MIT](LICENSE). Tailscale é marca da Tailscale Inc.; Android é marca do Google LLC.
 O MicCast não é afiliado a nenhuma dessas empresas.
