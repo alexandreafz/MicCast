@@ -1,0 +1,86 @@
+'\" -*- coding: UTF-8 -*-
+.TH MICCAST 1 "29/11/2026" "MicCast 1.7.0" "Comandos do usuário"
+.SH NOME
+miccast \- transmite o microfone do computador para o celular e grava no PC
+.SH SINOPSE
+.B miccast
+[\fB\-\-gravar\fR] [\fB\-\-oculto\fR] [\fB\-\-status\fR] [\fB\-\-potencia\fR \fIN\fR]
+[\fB\-\-filtro\fR \fInível\fR] [\fB\-\-redutor\fR \fInível\fR]
+.SH DESCRIÇÃO
+O
+.B MicCast
+fica na bandeja do sistema e transmite o microfone deste computador para o app MicCast
+do Android, pela rede local ou pelo Tailscale (porta TCP 8765, protegida por um token).
+Pelo celular dá para ouvir, mudar a potência do microfone e gravar.
+.PP
+Também grava direto no PC (WAV ou Opus), com o mesmo filtro de ruído grave (vento, ar,
+ronco) e o mesmo redutor de chiado do app. A janela tem as abas \fBTransmissão\fR e
+\fBGravação\fR; a potência e o mudo do microfone valem para as duas.
+.PP
+Só roda um MicCast por usuário. Rodar \fBmiccast\fR de novo manda as opções para o
+programa aberto. Sem programa aberto, \fB\-\-status\fR, \fB\-\-potencia\fR,
+\fB\-\-filtro\fR e \fB\-\-redutor\fR só consultam ou salvam a configuração, sem abrir
+janela (funcionam por SSH, sem tela).
+.PP
+Toda opção também tem um nome em inglês (entre parênteses).
+.SH OPÇÕES
+.TP
+.BR \-\-gravar " (" \-\-record )
+Já começa a gravar no PC, com o formato, os filtros e a pasta escolhidos na aba
+Gravação, sem abrir a janela. Se o MicCast já estiver aberto, manda ele começar a
+gravar (uma gravação em andamento não é cortada).
+.TP
+.BR \-\-oculto " (" \-\-hidden )
+Inicia só na bandeja, sem abrir a janela.
+.TP
+.B \-\-status
+Mostra o microfone (potência, mudo), a gravação (gravando? tempo, arquivo, formato,
+filtro, redutor, pasta) e a transmissão.
+.TP
+.BR \-\-potencia " (" \-\-gain ") " \fIN\fR
+Potência do microfone, de 0 a 150 (%). Acima de 100 % é amplificação por software.
+.TP
+.BR \-\-filtro " (" \-\-filter ") " \fInível\fR
+Filtro de ruído grave: \fBdesligado\fR, \fBleve\fR (abaixo de 80 Hz), \fBmedio\fR
+(150 Hz) ou \fBforte\fR (250 Hz); também 0\(en3. Aceita os nomes em inglês.
+.TP
+.BR \-\-redutor " (" \-\-denoise ") " \fInível\fR
+Redutor de chiado (subtração espectral): \fBdesligado\fR, \fBleve\fR, \fBmedio\fR ou
+\fBforte\fR; também 0\(en3.
+.TP
+.BR \-h ", " \-\-help
+Mostra a ajuda.
+.TP
+.BR \-v ", " \-\-version
+Mostra a versão.
+.SH AMBIENTE
+.TP
+.B MICCAST_IDIOMA
+\fBpt\fR ou \fBen\fR força o idioma da interface (padrão: o do sistema).
+.SH ARQUIVOS
+.TP
+.I ~/.config/MicCast/miccast.conf
+Configuração, inclusive a porta e o token que o celular usa para conectar.
+.TP
+.I ~/Música/MicCast/
+Pasta padrão das gravações (WAV ou Opus).
+.SH CÓDIGO DE SAÍDA
+0 em caso de sucesso, 1 se não foi possível mudar a potência, 2 para valor de opção inválido.
+.SH EXEMPLOS
+.TP
+.B miccast \-\-status
+.TP
+.B miccast \-\-filtro forte \-\-redutor medio \-\-potencia 20 \-\-gravar
+.SH OBSERVAÇÕES
+Libere a porta TCP 8765 no firewall para a rede local e o Tailscale, por exemplo com o ufw:
+.br
+\fBsudo ufw allow from 192.168.0.0/24 to any port 8765 proto tcp\fR
+.br
+\fBsudo ufw allow in on tailscale0 to any port 8765 proto tcp\fR
+.SH VEJA TAMBÉM
+.BR pactl (1),
+.BR parec (1)
+.PP
+https://github.com/alexandreafz/MicCast
+.SH AUTOR
+Alexandre Ferreira \(em https://github.com/alexandreafz

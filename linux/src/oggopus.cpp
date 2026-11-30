@@ -1,4 +1,5 @@
 #include "oggopus.h"
+#include "traducao.h"
 
 #include <QtEndian>
 #include <cstring>
@@ -19,7 +20,7 @@ bool OggOpus::abrir(const QString &caminho, int taxa, int canais, QString *erro)
 {
     fechar();
     if (taxa != 8000 && taxa != 12000 && taxa != 16000 && taxa != 24000 && taxa != 48000) {
-        *erro = QString("Opus não aceita %1 Hz (use 48000)").arg(taxa);
+        *erro = T("Opus não aceita %1 Hz (use 48000)").arg(taxa);
         return false;
     }
     m_taxa = taxa;
@@ -39,7 +40,7 @@ bool OggOpus::abrir(const QString &caminho, int taxa, int canais, QString *erro)
 
     m_arq.setFileName(caminho);
     if (!m_arq.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        *erro = "não foi possível criar " + caminho;
+        *erro = T("não foi possível criar ") + caminho;
         opus_encoder_destroy(m_enc);
         m_enc = nullptr;
         return false;

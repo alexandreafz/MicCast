@@ -1,4 +1,5 @@
 #include "gravador.h"
+#include "traducao.h"
 
 #include "dsp.h"
 #include "oggopus.h"
@@ -19,7 +20,7 @@ Gravador::~Gravador()
 
 QStringList Gravador::nomesFormatos()
 {
-    return {"WAV (sem perda, ~340 MB por hora)", "Opus (compacto, ~14 MB por hora)"};
+    return {T("WAV (sem perda, ~340 MB por hora)"), T("Opus (compacto, ~14 MB por hora)")};
 }
 
 QString Gravador::pastaPadrao()
@@ -37,7 +38,7 @@ bool Gravador::iniciar(const QString &pasta, const QString &fonte, int taxa, int
     m_taxa = taxa;
     m_canais = canais;
     if (!QDir().mkpath(pasta)) {
-        m_erro = "não foi possível criar a pasta " + pasta;
+        m_erro = T("não foi possível criar a pasta ") + pasta;
         emit estadoMudou();
         return false;
     }
@@ -57,7 +58,7 @@ bool Gravador::iniciar(const QString &pasta, const QString &fonte, int taxa, int
     if (!m_opus)
         m_arquivo.setFileName(QDir(pasta).filePath(nome));
     if (!m_opus && !m_arquivo.open(QIODevice::ReadWrite | QIODevice::Truncate)) {
-        m_erro = "não foi possível criar " + m_arquivo.fileName();
+        m_erro = T("não foi possível criar ") + m_arquivo.fileName();
         emit estadoMudou();
         return false;
     }
@@ -73,7 +74,7 @@ bool Gravador::iniciar(const QString &pasta, const QString &fonte, int taxa, int
     connect(m_proc, &QProcess::readyReadStandardOutput, this, &Gravador::ler);
     connect(m_proc, &QProcess::finished, this, [this] {
         if (m_proc) {   // terminou sozinho (microfone sumiu?)
-            m_erro = "a captura do microfone parou";
+            m_erro = T("a captura do microfone parou");
             parar();
         }
     });
@@ -81,7 +82,7 @@ bool Gravador::iniciar(const QString &pasta, const QString &fonte, int taxa, int
                             QString("--channels=%1").arg(canais), "--latency-msec=40",
                             "--client-name=MicCast (gravação)", "--device=" + fonte});
     if (!m_proc->waitForStarted(3000)) {
-        m_erro = "não foi possível iniciar o parec";
+        m_erro = T("não foi possível iniciar o parec");
         m_proc->deleteLater();
         m_proc = nullptr;
         if (m_opus) {
@@ -136,7 +137,7 @@ void Gravador::ler()
 
     if (m_opus) {
         if (!m_opus->escrever(a, quadros)) {
-            m_erro = "erro ao gravar no disco (cheio?)";
+            m_erro = T("erro ao gravar no disco (cheio?)");
             parar();
             return;
         }
@@ -144,7 +145,7 @@ void Gravador::ler()
         return;
     }
     if (m_arquivo.write(d) != d.size()) {
-        m_erro = "erro ao gravar no disco (cheio?)";
+        m_erro = T("erro ao gravar no disco (cheio?)");
         parar();
         return;
     }

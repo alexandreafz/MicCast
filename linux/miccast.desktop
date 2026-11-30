@@ -1,9 +1,14 @@
 [Desktop Entry]
 Type=Application
 Name=MicCast
-Comment=Transmite o microfone deste computador para o celular
+GenericName=Microphone streaming and recording
+GenericName[pt_BR]=Transmissão e gravação do microfone
+Comment=Streams this computer's microphone to your phone and records it on the PC
+Comment[pt_BR]=Transmite o microfone deste computador para o celular e grava no PC
 Exec=miccast
 Icon=miccast
-Categories=AudioVideo;Audio;Network;
+Categories=AudioVideo;Audio;Recorder;
+Keywords=microphone;stream;record;phone;tailscale;noise;
+Keywords[pt_BR]=microfone;transmitir;gravar;celular;tailscale;ruído;
 Terminal=false
 StartupNotify=false

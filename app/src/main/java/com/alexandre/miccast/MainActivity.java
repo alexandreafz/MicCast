@@ -103,7 +103,8 @@ public class MainActivity extends Activity {
         zerar.setOnCheckedChangeListener((v, on) -> Config.prefs(this).edit().putBoolean("zerar", on).apply());
 
         Spinner filtro = findViewById(R.id.filtro);
-        ArrayAdapter<String> adFiltro = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, Filtro.NOMES);
+        ArrayAdapter<String> adFiltro = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item,
+                getResources().getStringArray(R.array.filtro_niveis));
         adFiltro.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         filtro.setAdapter(adFiltro);
         filtro.setSelection(Config.nivelFiltro(this), false);
@@ -119,7 +120,7 @@ public class MainActivity extends Activity {
 
         Spinner formato = findViewById(R.id.formato);
         ArrayAdapter<String> adFmt = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item,
-                new String[]{"WAV (sem perda, ~340 MB por hora)", "Opus (compacto, ~14 MB por hora)"});
+                getResources().getStringArray(R.array.formatos));
         adFmt.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         formato.setAdapter(adFmt);
         formato.setSelection(Config.formatoGravacao(this), false);
@@ -134,7 +135,8 @@ public class MainActivity extends Activity {
         });
 
         Spinner redutor = findViewById(R.id.redutor);
-        ArrayAdapter<String> adRed = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, RedutorChiado.NOMES);
+        ArrayAdapter<String> adRed = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item,
+                getResources().getStringArray(R.array.redutor_niveis));
         adRed.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         redutor.setAdapter(adRed);
         redutor.setSelection(Config.nivelRedutor(this), false);
@@ -229,29 +231,29 @@ public class MainActivity extends Activity {
     // ---------------------------------------------------------------- tela
 
     private void atualizarTela() {
-        estado.setText(Estado.rodando ? Estado.mensagem : "Parado");
+        estado.setText(Estado.rodando ? Estado.mensagem : getString(R.string.parado));
         float n = Estado.conectado ? Estado.nivel : 0;
         nivelMostrado = Math.max(n, nivelMostrado * 0.8f);   // cai devagar, fácil de ler
         nivel.setProgress(Math.round(nivelMostrado * 100));
-        ouvir.setText(Estado.rodando ? "■ Parar" : "▶ Ouvir");
-        gravar.setText(Estado.querGravar ? "■ Parar gravação" : "● Gravar");
+        ouvir.setText(Estado.rodando ? R.string.parar : R.string.ouvir);
+        gravar.setText(Estado.querGravar ? R.string.parar_gravacao : R.string.gravar);
         if (Estado.querGravar) {
             long s = (System.currentTimeMillis() - Estado.inicioGravacao) / 1000;
             String t = String.format(Locale.US, "%02d:%02d:%02d", s / 3600, (s / 60) % 60, s % 60);
             double mb = Estado.bytesGravados / 1048576.0;
-            tempo.setText(Estado.conectado ? String.format(Locale.US, "● %s   %.1f MB", t, mb)
-                    : "● " + t + "   (aguardando áudio…)");
+            tempo.setText(Estado.conectado ? String.format(Locale.US, getString(R.string.tempo_gravando), t, mb)
+                    : getString(R.string.tempo_aguardando, t));
             tempo.setVisibility(View.VISIBLE);
         } else {
             tempo.setVisibility(View.GONE);
         }
         String u = Estado.ultimaGravacao;
-        ultima.setText(u == null ? "Gravações em " + Gravador.pasta()
-                : "Última: " + u + "  (toque para ouvir)\nem " + Gravador.pasta());
+        ultima.setText(u == null ? getString(R.string.gravacoes_em, Gravador.pasta())
+                : getString(R.string.ultima_gravacao, u, Gravador.pasta()));
     }
 
     private String textoPotencia(int v) {
-        return "Potência: " + v + "%" + (v > 100 ? " (amplificado)" : "");
+        return getString(v > 100 ? R.string.potencia_amplificada : R.string.potencia_fmt, v);
     }
 
     private void mostrarStatus(JSONObject j) {
@@ -265,16 +267,16 @@ public class MainActivity extends Activity {
         volume.setEnabled(true);
         mudo.setEnabled(true);
         mudo.setChecked(j.optBoolean("mudo"));
-        fonte.setText(j.optString("fonte") + " · " + j.optInt("taxa") + " Hz · "
-                + (j.optInt("canais") == 2 ? "estéreo" : "mono")
-                + " · via " + Config.nomeRede(this, Estado.enderecoBom));
+        fonte.setText(getString(R.string.fonte_info, j.optString("fonte"), j.optInt("taxa"),
+                getString(j.optInt("canais") == 2 ? R.string.estereo : R.string.mono),
+                Config.nomeRede(this, Estado.enderecoBom)));
     }
 
     private void semServidor(String erro) {
         volume.setEnabled(false);
         mudo.setEnabled(false);
-        potencia.setText("Potência: —");
-        fonte.setText("Servidor inacessível: " + erro);
+        potencia.setText(R.string.potencia_vazia);
+        fonte.setText(getString(R.string.servidor_inacessivel, erro));
     }
 
     // ---------------------------------------------------------------- servidor
@@ -302,7 +304,7 @@ public class MainActivity extends Activity {
                 JSONObject j = p.fazer();
                 h.post(() -> mostrarStatus(j));
             } catch (IOException e) {
-                String m = AudioService.motivo(e);
+                String m = AudioService.motivo(this, e);
                 h.post(() -> semServidor(m));
             } finally {
                 pedindo = false;
@@ -327,11 +329,9 @@ public class MainActivity extends Activity {
         }
         if (i.getItemId() == R.id.m_gravacoes) {
             new AlertDialog.Builder(this)
-                    .setTitle("Gravações")
-                    .setMessage("As gravações (WAV ou Opus) ficam em\n\n" + Gravador.pasta()
-                            + "\n\nna memória interna do celular. Aparecem em qualquer app de música "
-                            + "ou gerenciador de arquivos.\n\nTamanho por hora (48 kHz mono): WAV ~340 MB, Opus ~14 MB.")
-                    .setPositiveButton("OK", null).show();
+                    .setTitle(R.string.gravacoes_titulo)
+                    .setMessage(getString(R.string.gravacoes_msg, Gravador.pasta()))
+                    .setPositiveButton(R.string.ok, null).show();
             return true;
         }
         return super.onOptionsItemSelected(i);
@@ -345,7 +345,7 @@ public class MainActivity extends Activity {
                             Estado.ultimaGravacao != null && Estado.ultimaGravacao.endsWith(".ogg") ? "audio/ogg" : "audio/x-wav")
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
         } catch (Exception e) {
-            Toast.makeText(this, "Nenhum app para tocar WAV", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.nenhum_app, Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -366,9 +366,9 @@ public class MainActivity extends Activity {
     private void trocarPara(Config.Perfil p) {
         Config.definirAtivo(this, p.id);
         ultimoStatus = 0;
-        semServidor("conectando a " + p);
+        semServidor(getString(R.string.conectando_a, p.toString()));
         if (Estado.rodando) AudioService.enviar(this, AudioService.TROCAR);
-        Toast.makeText(this, "Servidor: " + p, Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, getString(R.string.servidor_toast, p.toString()), Toast.LENGTH_SHORT).show();
     }
 
     private void gerenciarServidores() {
@@ -381,10 +381,10 @@ public class MainActivity extends Activity {
             nomes[i] = (a != null && a.id == p.id ? "● " : "") + p + "  (" + end + ")";
         }
         new AlertDialog.Builder(this)
-                .setTitle(l.isEmpty() ? "Nenhum servidor salvo" : "Servidores — toque para editar")
+                .setTitle(l.isEmpty() ? R.string.nenhum_servidor : R.string.servidores_tocar)
                 .setItems(nomes, (d, w) -> editarPerfil(l.get(w)))
-                .setPositiveButton("＋ Novo servidor", (d, w) -> editarPerfil(null))
-                .setNegativeButton("Fechar", null)
+                .setPositiveButton(R.string.novo_servidor_botao, (d, w) -> editarPerfil(null))
+                .setNegativeButton(R.string.fechar, null)
                 .show();
     }
 
@@ -408,21 +408,21 @@ public class MainActivity extends Activity {
         final Config.Perfil p = novo ? new Config.Perfil() : existente;
         if (novo) {
             p.id = System.currentTimeMillis();
-            p.nome = "Computador " + (Config.perfis(this).size() + 1);
+            p.nome = getString(R.string.computador_n, Config.perfis(this).size() + 1);
         }
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
         int pad = (int) (20 * getResources().getDisplayMetrics().density);
         l.setPadding(pad, pad / 2, pad, 0);
         int texto = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI;
-        EditText nome = campo(l, "Nome", p.nome, "ex.: legion", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        EditText lan = campo(l, "Endereço na rede local (Wi-Fi)", p.lan, "ex.: 192.168.0.101", texto);
-        EditText ts = campo(l, "Endereço no Tailscale", p.tailscale, "ex.: 100.105.19.64 ou legion", texto);
-        EditText porta = campo(l, "Porta", String.valueOf(p.porta), "8765", InputType.TYPE_CLASS_NUMBER);
-        EditText token = campo(l, "Token (aparece na janela do MicCast no computador)", p.token, "",
+        EditText nome = campo(l, getString(R.string.nome), p.nome, getString(R.string.nome_dica), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        EditText lan = campo(l, getString(R.string.end_lan), p.lan, getString(R.string.end_lan_dica), texto);
+        EditText ts = campo(l, getString(R.string.end_ts), p.tailscale, getString(R.string.end_ts_dica), texto);
+        EditText porta = campo(l, getString(R.string.porta), String.valueOf(p.porta), "8765", InputType.TYPE_CLASS_NUMBER);
+        EditText token = campo(l, getString(R.string.token_rotulo), p.token, "",
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         TextView obs = new TextView(this);
-        obs.setText("Preencha um ou os dois endereços. O app tenta o que funcionou por último e depois o outro.");
+        obs.setText(R.string.dica_enderecos);
         obs.setTextColor(getColor(R.color.texto2));
         obs.setPadding(0, 24, 0, 0);
         l.addView(obs);
@@ -430,10 +430,10 @@ public class MainActivity extends Activity {
         rolagem.addView(l);
 
         AlertDialog.Builder b = new AlertDialog.Builder(this)
-                .setTitle(novo ? "Novo servidor" : "Editar servidor")
+                .setTitle(novo ? R.string.novo_servidor : R.string.editar_servidor)
                 .setView(rolagem)
-                .setNegativeButton("Cancelar", null)
-                .setPositiveButton("Salvar e testar", (d, w) -> {
+                .setNegativeButton(R.string.cancelar, null)
+                .setPositiveButton(R.string.salvar_testar, (d, w) -> {
                     p.nome = nome.getText().toString().trim();
                     p.lan = lan.getText().toString().trim();
                     p.tailscale = ts.getText().toString().trim();
@@ -458,10 +458,10 @@ public class MainActivity extends Activity {
                     testar(p);
                 });
         if (!novo) {
-            b.setNeutralButton("Excluir", (d, w) -> new AlertDialog.Builder(this)
-                    .setMessage("Excluir o servidor \"" + p + "\"?")
-                    .setNegativeButton("Cancelar", null)
-                    .setPositiveButton("Excluir", (d2, w2) -> {
+            b.setNeutralButton(R.string.excluir, (d, w) -> new AlertDialog.Builder(this)
+                    .setMessage(getString(R.string.excluir_pergunta, p.toString()))
+                    .setNegativeButton(R.string.cancelar, null)
+                    .setPositiveButton(R.string.excluir, (d2, w2) -> {
                         Config.Perfil ativo = Config.ativo(this);
                         boolean eraAtivo = ativo != null && ativo.id == p.id;
                         List<Config.Perfil> todos = Config.perfis(this);
@@ -479,27 +479,27 @@ public class MainActivity extends Activity {
     }
 
     private void testar(Config.Perfil p) {
-        Toast.makeText(this, "Testando…", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, R.string.testando, Toast.LENGTH_SHORT).show();
         exec.execute(() -> {
             StringBuilder r = new StringBuilder();
-            String[][] alvos = {{"Rede local", p.lan}, {"Tailscale", p.tailscale}};
+            String[][] alvos = {{getString(R.string.rede_local_titulo), p.lan}, {"Tailscale", p.tailscale}};
             for (String[] a : alvos) {
                 if (a[1].isEmpty()) continue;
                 r.append(a[0]).append(" (").append(a[1]).append("): ");
                 try {
-                    JSONObject j = Api.pedirEm(a[1], p.porta, p.token, "GET", "/status", 3000);
-                    r.append("OK ✓  microfone em ").append(j.optInt("volume")).append("%");
+                    JSONObject j = Api.pedirEm(this, a[1], p.porta, p.token, "GET", "/status", 3000);
+                    r.append(getString(R.string.teste_ok, j.optInt("volume")));
                 } catch (Api.ErroToken t) {
-                    r.append("token errado");
+                    r.append(getString(R.string.token_errado));
                 } catch (IOException e) {
-                    r.append("falhou — ").append(AudioService.motivo(e));
+                    r.append(getString(R.string.falhou, AudioService.motivo(this, e)));
                 }
                 r.append("\n\n");
             }
             h.post(() -> {
                 ultimoStatus = 0;
-                new AlertDialog.Builder(this).setTitle("Teste — " + p)
-                        .setMessage(r.toString().trim()).setPositiveButton("OK", null).show();
+                new AlertDialog.Builder(this).setTitle(getString(R.string.teste_titulo, p.toString()))
+                        .setMessage(r.toString().trim()).setPositiveButton(R.string.ok, null).show();
             });
         });
     }

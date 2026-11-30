@@ -34,10 +34,12 @@ final class GravadorOpus {
     private int trilha = -1;
     private boolean muxerIniciado;
     private long amostras, bytes;
+    private final String erroCodificador;
 
     GravadorOpus(Context c, int taxa, int canais) throws IOException {
         this.taxa = taxa;
         this.canais = canais;
+        erroCodificador = c.getString(R.string.codificador_opus, "%s");
         nome = "MicCast-" + new SimpleDateFormat("yyyy-MM-dd-HHmmss", Locale.US).format(new Date()) + ".ogg";
         ContentResolver cr = c.getContentResolver();
         ContentValues v = new ContentValues();
@@ -45,10 +47,10 @@ final class GravadorOpus {
         v.put(MediaStore.MediaColumns.MIME_TYPE, "audio/ogg");
         v.put(MediaStore.MediaColumns.RELATIVE_PATH, Gravador.pasta());
         Uri u = cr.insert(MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), v);
-        if (u == null) throw new IOException("não foi possível criar o arquivo");
+        if (u == null) throw new IOException(c.getString(R.string.erro_criar_arquivo));
         uri = u;
         pfd = cr.openFileDescriptor(u, "rw");
-        if (pfd == null) throw new IOException("não foi possível abrir o arquivo");
+        if (pfd == null) throw new IOException(c.getString(R.string.erro_abrir_arquivo));
         try {
             muxer = new MediaMuxer(pfd.getFileDescriptor(), MediaMuxer.OutputFormat.MUXER_OUTPUT_OGG);
             MediaFormat f = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_OPUS, taxa, canais);
@@ -59,7 +61,7 @@ final class GravadorOpus {
         } catch (IOException | RuntimeException e) {
             pfd.close();
             cr.delete(u, null, null);
-            throw new IOException("este celular não grava Opus: " + e.getMessage());
+            throw new IOException(c.getString(R.string.opus_nao_suportado, String.valueOf(e.getMessage())));
         }
     }
 
@@ -83,7 +85,7 @@ final class GravadorOpus {
                 drenar(false);
             }
         } catch (RuntimeException e) {
-            throw new IOException("codificador Opus: " + e.getMessage());
+            throw new IOException(String.format(erroCodificador, e.getMessage()));
         }
     }
 

@@ -5,10 +5,16 @@
 /build
 /app/build
 /captures
-/linux/build/
 
-# Segredos: NUNCA versionar
+# Linux
+/linux/build/
+/linux/build-deb/
+/linux/dist/
+
+# Segredos e arquivos pessoais: NUNCA versionar
 /keystore/
 /dist/
-/linux/dist/
 /amostras-ruido/
+# notas pessoais (não vão para o GitHub)
+LEIA-ME-local.md
+resumos.txt

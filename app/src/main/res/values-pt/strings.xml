@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="servidor_rotulo">Servidor:</string>
+    <string name="editar">Editar</string>
+    <string name="parado">Parado</string>
+    <string name="ouvir">▶ Ouvir</string>
+    <string name="parar">■ Parar</string>
+    <string name="som_celular">Som no alto-falante do celular</string>
+    <string name="filtro_titulo">Filtro de ruído grave (vento, ar, ronco)</string>
+    <string name="redutor_titulo">Redutor de chiado</string>
+    <string name="mic_titulo">Microfone do computador</string>
+    <string name="potencia_vazia">Potência: —</string>
+    <string name="potencia_fmt">Potência: %1$d%%</string>
+    <string name="potencia_amplificada">Potência: %1$d%% (amplificado)</string>
+    <string name="mudo">Mudo</string>
+    <string name="desmutar_ao_ouvir">Ao tocar em Ouvir: tirar o mudo</string>
+    <string name="zerar_ao_ouvir" formatted="false">Ao tocar em Ouvir: começar com potência 0%</string>
+    <string name="gravacao_titulo">Gravação</string>
+    <string name="formato_titulo">Formato (vale a partir da próxima gravação)</string>
+    <string name="gravar">● Gravar</string>
+    <string name="parar_gravacao">■ Parar gravação</string>
+    <string name="tempo_aguardando">● %1$s   (aguardando áudio…)</string>
+    <string name="gravacoes_em">Gravações em %1$s</string>
+    <string name="ultima_gravacao">Última: %1$s  (toque para ouvir)\nem %2$s</string>
+    <string name="fonte_info">%1$s · %2$d Hz · %3$s · via %4$s</string>
+    <string name="estereo">estéreo</string>
+    <string name="mono">mono</string>
+    <string name="servidor_inacessivel">Servidor inacessível: %1$s</string>
+    <string name="menu_servidores">Servidores…</string>
+    <string name="menu_gravacoes">Onde ficam as gravações</string>
+    <string name="gravacoes_titulo">Gravações</string>
+    <string name="gravacoes_msg">As gravações (WAV ou Opus) ficam em\n\n%1$s\n\nna memória interna do celular. Aparecem em qualquer app de música ou gerenciador de arquivos.\n\nTamanho por hora (48 kHz mono): WAV ~340 MB, Opus ~14 MB.</string>
+    <string name="ok">OK</string>
+    <string name="nenhum_app">Nenhum app para tocar este arquivo</string>
+    <string name="conectando_a">conectando a %1$s</string>
+    <string name="servidor_toast">Servidor: %1$s</string>
+    <string name="nenhum_servidor">Nenhum servidor salvo</string>
+    <string name="servidores_tocar">Servidores — toque para editar</string>
+    <string name="novo_servidor_botao">＋ Novo servidor</string>
+    <string name="fechar">Fechar</string>
+    <string name="computador_n">Computador %1$d</string>
+    <string name="servidor_1">Servidor 1</string>
+    <string name="nome">Nome</string>
+    <string name="nome_dica">ex.: Notebook</string>
+    <string name="end_lan">Endereço na rede local (Wi-Fi)</string>
+    <string name="end_lan_dica">ex.: 192.168.0.10</string>
+    <string name="end_ts">Endereço no Tailscale</string>
+    <string name="end_ts_dica">ex.: 100.64.0.10 ou meu-pc</string>
+    <string name="porta">Porta</string>
+    <string name="token_rotulo">Token (aparece na janela do MicCast no computador)</string>
+    <string name="dica_enderecos">Preencha um ou os dois endereços. O app tenta o que funcionou por último e depois o outro.</string>
+    <string name="novo_servidor">Novo servidor</string>
+    <string name="editar_servidor">Editar servidor</string>
+    <string name="cancelar">Cancelar</string>
+    <string name="salvar_testar">Salvar e testar</string>
+    <string name="excluir">Excluir</string>
+    <string name="excluir_pergunta">Excluir o servidor \"%1$s\"?</string>
+    <string name="testando">Testando…</string>
+    <string name="rede_local_titulo">Rede local</string>
+    <string name="rede_local">rede local</string>
+    <string name="teste_ok">OK ✓  microfone em %1$d%%</string>
+    <string name="token_errado">token errado</string>
+    <string name="falhou">falhou — %1$s</string>
+    <string name="teste_titulo">Teste — %1$s</string>
+    <string name="msg_configure">Configure um servidor (menu ⋮ → Servidores…)</string>
+    <string name="msg_token_errado">Token errado: confira no computador</string>
+    <string name="msg_sem_conexao">Sem conexão (%1$s: %2$s) — tentando de novo…</string>
+    <string name="msg_conectando">Conectando (%1$s)…</string>
+    <string name="msg_ouvindo">Ouvindo %1$s pela %2$s</string>
+    <string name="servidor_encerrou">o servidor encerrou a transmissão</string>
+    <string name="erro_gravar">Erro ao gravar: %1$s</string>
+    <string name="canal_notif">Transmissão</string>
+    <string name="notif_gravando">● Gravando — MicCast</string>
+    <string name="acao_gravar">Gravar</string>
+    <string name="acao_parar_gravacao">Parar gravação</string>
+    <string name="acao_desligar">Desligar</string>
+    <string name="motivo_sem_resposta">sem resposta</string>
+    <string name="motivo_inacessivel">computador inacessível ou MicCast desligado</string>
+    <string name="motivo_nome">nome não encontrado</string>
+    <string name="erro_http">erro HTTP %1$d</string>
+    <string name="resposta_invalida">resposta inválida</string>
+    <string name="servidor_nao_configurado">servidor não configurado</string>
+    <string name="opus_nao_suportado">este celular não grava Opus: %1$s</string>
+    <string name="codificador_opus">codificador Opus: %1$s</string>
+    <string name="erro_criar_arquivo">não foi possível criar o arquivo</string>
+    <string name="erro_abrir_arquivo">não foi possível abrir o arquivo</string>
+    <string-array name="formatos">
+        <item>WAV (sem perda, ~340 MB por hora)</item>
+        <item>Opus (compacto, ~14 MB por hora)</item>
+    </string-array>
+    <string-array name="filtro_niveis">
+        <item>Desligado</item>
+        <item>Leve (corta abaixo de 80 Hz)</item>
+        <item>Médio (abaixo de 150 Hz)</item>
+        <item>Forte (abaixo de 250 Hz)</item>
+    </string-array>
+    <string-array name="redutor_niveis">
+        <item>Desligado</item>
+        <item>Leve</item>
+        <item>Médio</item>
+        <item>Forte</item>
+    </string-array>
+</resources>

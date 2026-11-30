@@ -1,0 +1,84 @@
+.TH MICCAST 1 "2026-11-29" "MicCast 1.7.0" "User Commands"
+.SH NAME
+miccast \- stream the computer's microphone to your phone and record it on the PC
+.SH SYNOPSIS
+.B miccast
+[\fB\-\-record\fR] [\fB\-\-hidden\fR] [\fB\-\-status\fR] [\fB\-\-gain\fR \fIN\fR]
+[\fB\-\-filter\fR \fIlevel\fR] [\fB\-\-denoise\fR \fIlevel\fR]
+.SH DESCRIPTION
+.B MicCast
+runs in the system tray and streams this computer's microphone to the MicCast
+Android app over the local network or Tailscale (TCP port 8765, protected by a token).
+From the phone you can listen, change the microphone gain and record.
+.PP
+It can also record directly on the PC (WAV or Opus), with the same low-noise filter
+(wind, air, rumble) and hiss reducer as the app. The window has the
+\fBStreaming\fR and \fBRecording\fR tabs; the microphone gain and mute are shared.
+.PP
+Only one MicCast runs per user. Running \fBmiccast\fR again sends the options to the
+running program. Without a running program, \fB\-\-status\fR, \fB\-\-gain\fR,
+\fB\-\-filter\fR and \fB\-\-denoise\fR only show or save the settings, without opening
+a window (they work over SSH, without a display).
+.PP
+Every option also has a Portuguese name (shown in parentheses).
+.SH OPTIONS
+.TP
+.BR \-\-record " (" \-\-gravar )
+Start recording on the PC right away, with the format, filters and folder chosen in
+the Recording tab, without opening the window. If MicCast is already running, tells
+it to start recording (a recording in progress is not interrupted).
+.TP
+.BR \-\-hidden " (" \-\-oculto )
+Start only in the tray, without opening the window.
+.TP
+.B \-\-status
+Show the microphone (gain, mute), the recording (running? time, file, format,
+filter, hiss reducer, folder) and streaming.
+.TP
+.BR \-\-gain " (" \-\-potencia ") " \fIN\fR
+Microphone gain, from 0 to 150 (%). Above 100 % is software amplification.
+.TP
+.BR \-\-filter " (" \-\-filtro ") " \fIlevel\fR
+Low-noise filter: \fBoff\fR, \fBlight\fR (below 80 Hz), \fBmedium\fR (150 Hz) or
+\fBstrong\fR (250 Hz); also 0\(en3. Portuguese names are accepted too.
+.TP
+.BR \-\-denoise " (" \-\-redutor ") " \fIlevel\fR
+Hiss reducer (spectral subtraction): \fBoff\fR, \fBlight\fR, \fBmedium\fR or
+\fBstrong\fR; also 0\(en3.
+.TP
+.BR \-h ", " \-\-help
+Show the help.
+.TP
+.BR \-v ", " \-\-version
+Show the version.
+.SH ENVIRONMENT
+.TP
+.B MICCAST_IDIOMA
+\fBen\fR or \fBpt\fR forces the interface language (default: the system language).
+.SH FILES
+.TP
+.I ~/.config/MicCast/miccast.conf
+Settings, including the port and the token the phone uses to connect.
+.TP
+.I ~/Music/MicCast/
+Default recordings folder (WAV or Opus).
+.SH EXIT STATUS
+0 on success, 1 if the microphone gain could not be changed, 2 for an invalid option value.
+.SH EXAMPLES
+.TP
+.B miccast \-\-status
+.TP
+.B miccast \-\-filter strong \-\-denoise medium \-\-gain 20 \-\-record
+.SH NOTES
+Open TCP port 8765 in the firewall for the local network and Tailscale, e.g. with ufw:
+.br
+\fBsudo ufw allow from 192.168.0.0/24 to any port 8765 proto tcp\fR
+.br
+\fBsudo ufw allow in on tailscale0 to any port 8765 proto tcp\fR
+.SH SEE ALSO
+.BR pactl (1),
+.BR parec (1)
+.PP
+https://github.com/alexandreafz/MicCast
+.SH AUTHOR
+Alexandre Ferreira \(em https://github.com/alexandreafz

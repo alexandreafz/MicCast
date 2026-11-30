@@ -2,13 +2,16 @@
 #include "dsp.h"
 #include "gravador.h"
 #include "servidor.h"
+#include "traducao.h"
 
 #include <QApplication>
 #include <QCommandLineParser>
 #include <QLocalServer>
 #include <QLocalSocket>
 #include <QSettings>
+#include <QLibraryInfo>
 #include <QSocketNotifier>
+#include <QTranslator>
 #include <csignal>
 #include <memory>
 #include <cstdio>
@@ -31,30 +34,43 @@ QString nomeInstancia()
 
 void configurarApp()
 {
+    if (!Traducao::ingles()) {
+        auto *qt = new QTranslator(QCoreApplication::instance());
+        if (qt->load("qtbase_pt_BR", QLibraryInfo::path(QLibraryInfo::TranslationsPath)))
+            QCoreApplication::installTranslator(qt);
+    }
     QCoreApplication::setOrganizationName("MicCast");
     QCoreApplication::setApplicationName("miccast");
     QCoreApplication::setApplicationVersion(APP_VERSION);
 }
 
+// cada opção vale em português e em inglês; a ajuda mostra primeiro a do idioma da interface
+QStringList nomes(const char *pt, const char *en)
+{
+    if (QByteArray(pt) == en)
+        return {QString::fromLatin1(pt)};
+    return Traducao::ingles() ? QStringList{QString::fromLatin1(en), QString::fromLatin1(pt)}
+                              : QStringList{QString::fromLatin1(pt), QString::fromLatin1(en)};
+}
+
 struct Opcoes
 {
-    QCommandLineOption gravar{"gravar",
-        "Já começa a gravar no PC (formato, filtros e pasta da aba Gravação). "
-        "Se o MicCast já estiver aberto, manda ele começar a gravar."};
-    QCommandLineOption oculto{"oculto", "Inicia só na bandeja, sem abrir a janela."};
-    QCommandLineOption status{"status", "Mostra o microfone, a configuração da gravação e a transmissão."};
-    QCommandLineOption potencia{"potencia", "Potência do microfone, de 0 a 150 (%).", "N"};
-    QCommandLineOption filtro{"filtro", "Filtro de ruído grave (vento, ar, ronco): desligado, leve, medio, forte (ou 0–3).",
-                              "nível"};
-    QCommandLineOption redutor{"redutor", "Redutor de chiado: desligado, leve, medio, forte (ou 0–3).", "nível"};
+    QCommandLineOption gravar{nomes("gravar", "record"),
+        T("Já começa a gravar no PC (formato, filtros e pasta da aba Gravação). Se o MicCast já estiver aberto, manda ele começar a gravar.")};
+    QCommandLineOption oculto{nomes("oculto", "hidden"), T("Inicia só na bandeja, sem abrir a janela.")};
+    QCommandLineOption status{nomes("status", "status"),
+                              T("Mostra o microfone, a configuração da gravação e a transmissão.")};
+    QCommandLineOption potencia{nomes("potencia", "gain"), T("Potência do microfone, de 0 a 150 (%)."), "N"};
+    QCommandLineOption filtro{nomes("filtro", "filter"),
+                              T("Filtro de ruído grave (vento, ar, ronco): desligado, leve, medio, forte (ou 0–3)."),
+                              T("nível")};
+    QCommandLineOption redutor{nomes("redutor", "denoise"),
+                               T("Redutor de chiado: desligado, leve, medio, forte (ou 0–3)."), T("nível")};
 
     void registrar(QCommandLineParser &p)
     {
         p.setApplicationDescription(
-            "MicCast — transmite o microfone para o celular e grava no PC.\n"
-            "Sem o programa aberto, --status/--potencia/--filtro/--redutor só consultam ou salvam\n"
-            "a configuração (sem abrir janela). Com ele aberto, valem na hora.\n"
-            "Ex.: miccast --filtro forte --redutor medio --potencia 20 --gravar");
+            T("MicCast — transmite o microfone para o celular e grava no PC.\nSem o programa aberto, --status/--potencia/--filtro/--redutor só consultam ou salvam\na configuração (sem abrir janela). Com ele aberto, valem na hora.\nEx.: miccast --filtro forte --redutor medio --potencia 20 --gravar"));
         p.addHelpOption();
         p.addVersionOption();
         for (auto *o : {&gravar, &oculto, &status, &potencia, &filtro, &redutor})
@@ -67,9 +83,12 @@ int nivel(QString t)
 {
     t = t.trimmed().toLower();
     t.replace("é", "e");
-    const QStringList nomes = {"desligado", "leve", "medio", "forte"};
-    if (nomes.contains(t))
-        return int(nomes.indexOf(t));
+    const QStringList pt = {"desligado", "leve", "medio", "forte"};
+    const QStringList en = {"off", "light", "medium", "strong"};
+    if (pt.contains(t))
+        return int(pt.indexOf(t));
+    if (en.contains(t))
+        return int(en.indexOf(t));
     bool ok = false;
     const int n = t.toInt(&ok);
     return ok && n >= 0 && n <= 3 ? n : -1;
@@ -89,7 +108,7 @@ bool montarComandos(const QCommandLineParser &p, Opcoes &o, QStringList &cmds)
         bool ok = false;
         const int n = v.toInt(&ok);
         if (!ok || n < 0 || n > Servidor::VolumeMax) {
-            erro(QString("--potencia precisa ser um número de 0 a %1").arg(Servidor::VolumeMax));
+            erro(T("--potencia precisa ser um número de 0 a %1").arg(Servidor::VolumeMax));
             return false;
         }
         cmds << QString("potencia %1").arg(n);
@@ -99,7 +118,8 @@ bool montarComandos(const QCommandLineParser &p, Opcoes &o, QStringList &cmds)
             continue;
         const int n = nivel(p.value(*opt));
         if (n < 0) {
-            erro(QString("--%1 aceita desligado, leve, medio, forte (ou 0 a 3)").arg(nome));
+            const QString mostrado = !Traducao::ingles() ? QString(nome) : nome == QString("filtro") ? "filter" : "denoise";
+            erro(T("--%1 aceita desligado, leve, medio, forte (ou 0 a 3)").arg(mostrado));
             return false;
         }
         cmds << QString("%1 %2").arg(nome).arg(n);
@@ -137,28 +157,27 @@ int semInstancia(const QStringList &cmds)
         const int n = c.section(' ', 1).toInt();
         if (cmd == "potencia") {
             if (srv.definirVolume(n)) {
-                std::printf("Potência do microfone: %d%%\n", srv.volume());
+                std::printf("%s\n", qPrintable(T("Potência do microfone: %1%").arg(srv.volume())));
             } else {
-                erro("não foi possível mudar a potência (pactl)");
+                erro(T("não foi possível mudar a potência (pactl)"));
                 r = 1;
             }
         } else if (cmd == "filtro" || cmd == "redutor") {
             s.setValue("gravacao/" + cmd, n);
         } else if (cmd == "status") {
             const int v = srv.volume();
-            std::printf("MicCast %s — não está aberto\n", APP_VERSION);
-            std::printf("Microfone:   %s — potência %s, mudo: %s\n", qPrintable(srv.nomeFonte()),
-                        qPrintable(v >= 0 ? QString("%1%").arg(v) : "?"), srv.mudo() ? "SIM" : "não");
-            std::printf("Gravação:    parada (configuração salva para a próxima)\n");
-            std::printf("  Formato:   %s\n", qPrintable(Gravador::nomesFormatos().value(
-                                                qBound(0, s.value("gravacao/formato", 0).toInt(), 1))));
-            std::printf("  Filtro de ruído grave: %s\n", qPrintable(FiltroGraves::nomes().value(
-                                                            qBound(0, s.value("gravacao/filtro", 0).toInt(), 3))));
-            std::printf("  Redutor de chiado:     %s\n", qPrintable(RedutorChiado::nomes().value(
-                                                            qBound(0, s.value("gravacao/redutor", 0).toInt(), 3))));
-            std::printf("  Pasta:     %s\n",
-                        qPrintable(s.value("gravacao/pasta", Gravador::pastaPadrao()).toString()));
-            std::printf("Transmissão: desligada (programa fechado)\n");
+            auto linha = [](const QString &t) { std::printf("%s\n", qPrintable(t)); };
+            linha(T("MicCast %1 — não está aberto").arg(APP_VERSION));
+            linha(T("Microfone:   %1 — potência %2, mudo: %3")
+                      .arg(srv.nomeFonte(), v >= 0 ? QString("%1%").arg(v) : "?", srv.mudo() ? T("SIM") : T("não")));
+            linha(T("Gravação:    parada (configuração salva para a próxima)"));
+            linha(T("  Formato:   ") + Gravador::nomesFormatos().value(qBound(0, s.value("gravacao/formato", 0).toInt(), 1)));
+            linha(T("  Filtro de ruído grave: ")
+                  + FiltroGraves::nomes().value(qBound(0, s.value("gravacao/filtro", 0).toInt(), 3)));
+            linha(T("  Redutor de chiado:     ")
+                  + RedutorChiado::nomes().value(qBound(0, s.value("gravacao/redutor", 0).toInt(), 3)));
+            linha(T("  Pasta:     ") + s.value("gravacao/pasta", Gravador::pastaPadrao()).toString());
+            linha(T("Transmissão: desligada (programa fechado)"));
         }
     }
     return r;
@@ -172,10 +191,10 @@ int main(int argc, char *argv[])
     bool soTerminal = false, temGravar = false;
     for (int i = 1; i < argc; i++) {
         const QByteArray a(argv[i]);
-        temGravar |= a == "--gravar";
-        soTerminal |= a.startsWith("--status") || a.startsWith("--potencia") || a.startsWith("--filtro")
-                      || a.startsWith("--redutor") || a == "-h" || a == "--help" || a == "--help-all"
-                      || a == "-v" || a == "--version";
+        temGravar |= a == "--gravar" || a == "--record";
+        for (const char *o : {"--status", "--potencia", "--gain", "--filtro", "--filter", "--redutor", "--denoise"})
+            soTerminal |= a == o || a.startsWith(QByteArray(o) + '=');
+        soTerminal |= a == "-h" || a == "--help" || a == "--help-all" || a == "-v" || a == "--version";
     }
     if (soTerminal && !temGravar) {
         QCoreApplication app(argc, argv);

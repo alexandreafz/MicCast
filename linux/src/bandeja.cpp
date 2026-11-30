@@ -1,4 +1,5 @@
 #include "bandeja.h"
+#include "traducao.h"
 
 #include "dsp.h"
 #include "gravador.h"
@@ -57,7 +58,7 @@ Bandeja::Bandeja(QObject *parent)
     connect(m_grav, &Gravador::estadoMudou, this, [this] {
         redesenhar();
         if (!m_grav->gravando() && !m_grav->erro().isEmpty())
-            m_tray->showMessage("MicCast", "Gravação interrompida: " + m_grav->erro(), QIcon(":/miccast.svg"), 8000);
+            m_tray->showMessage("MicCast", T("Gravação interrompida: ") + m_grav->erro(), QIcon(":/miccast.svg"), 8000);
     });
     connect(qApp, &QCoreApplication::aboutToQuit, m_grav, &Gravador::parar);   // fecha o WAV direito
     connect(m_janela, &Janela::portaPedida, this, [this](int p) {
@@ -78,18 +79,18 @@ Bandeja::Bandeja(QObject *parent)
     m_acaoEstado = m_menu->addAction("MicCast");
     m_acaoEstado->setEnabled(false);
     m_menu->addSeparator();
-    m_menu->addAction(QIcon::fromTheme("window-new"), "Abrir", this, &Bandeja::mostrarJanela);
-    m_acaoLigar = m_menu->addAction("Transmitir");
+    m_menu->addAction(QIcon::fromTheme("window-new"), T("Abrir"), this, &Bandeja::mostrarJanela);
+    m_acaoLigar = m_menu->addAction(T("Transmitir"));
     m_acaoLigar->setCheckable(true);
     connect(m_acaoLigar, &QAction::triggered, this, &Bandeja::ligar);
-    m_acaoGravar = m_menu->addAction(QIcon::fromTheme("media-record"), "Gravar no PC");
+    m_acaoGravar = m_menu->addAction(QIcon::fromTheme("media-record"), T("Gravar no PC"));
     m_acaoGravar->setCheckable(true);
     connect(m_acaoGravar, &QAction::triggered, this, &Bandeja::gravar);
-    QAction *aoIniciar = m_menu->addAction("Ligar o servidor ao iniciar");
+    QAction *aoIniciar = m_menu->addAction(T("Ligar o servidor ao iniciar"));
     aoIniciar->setCheckable(true);
     aoIniciar->setChecked(s.value("servidor/ligarAoIniciar", true).toBool());
     connect(aoIniciar, &QAction::toggled, this, [](bool v) { QSettings().setValue("servidor/ligarAoIniciar", v); });
-    m_acaoMudo = m_menu->addAction("Microfone mudo");
+    m_acaoMudo = m_menu->addAction(T("Microfone mudo"));
     m_acaoMudo->setCheckable(true);
     connect(m_acaoMudo, &QAction::triggered, this, [this](bool v) {
         m_srv->definirMudo(v);
@@ -98,7 +99,7 @@ Bandeja::Bandeja(QObject *parent)
     connect(m_menu, &QMenu::aboutToShow, this, [this] { m_acaoMudo->setChecked(m_srv->mudo()); });
     m_menu->addSeparator();
 
-    m_acaoAvisar = m_menu->addAction("Avisar quando o celular conectar");
+    m_acaoAvisar = m_menu->addAction(T("Avisar quando o celular conectar"));
     m_acaoAvisar->setCheckable(true);
     m_acaoAvisar->setChecked(s.value("avisar", true).toBool());
     connect(m_acaoAvisar, &QAction::toggled, this, [](bool v) { QSettings().setValue("avisar", v); });
@@ -106,10 +107,10 @@ Bandeja::Bandeja(QObject *parent)
     // ícone da bandeja
     m_tipoIcone = s.value("icone/tipo", "simbolico").toString();
     m_arquivoIcone = s.value("icone/arquivo").toString();
-    QMenu *menuIcone = m_menu->addMenu(QIcon::fromTheme("preferences-desktop-icons"), "Ícone da bandeja");
+    QMenu *menuIcone = m_menu->addMenu(QIcon::fromTheme("preferences-desktop-icons"), T("Ícone da bandeja"));
     auto *grupo = new QActionGroup(this);
-    const QStringList nomes = {"Simbólico (cor do tema)", "Simbólico claro (painel escuro)",
-                               "Simbólico escuro (painel claro)", "Logo colorido"};
+    const QStringList nomes = {T("Simbólico (cor do tema)"), T("Simbólico claro (painel escuro)"),
+                               T("Simbólico escuro (painel claro)"), T("Logo colorido")};
     for (int i = 0; i < OrdemIcones.size(); ++i) {
         const QString tipo = OrdemIcones[i];
         QAction *a = menuIcone->addAction(nomes[i]);
@@ -119,7 +120,7 @@ Bandeja::Bandeja(QObject *parent)
         connect(a, &QAction::triggered, this, [this, tipo] { escolherIcone(tipo); });
     }
     menuIcone->addSeparator();
-    m_acaoIconeArquivo = menuIcone->addAction("Escolher arquivo…");
+    m_acaoIconeArquivo = menuIcone->addAction(T("Escolher arquivo…"));
     m_acaoIconeArquivo->setCheckable(true);
     m_acaoIconeArquivo->setChecked(m_tipoIcone == "arquivo");
     if (!m_arquivoIcone.isEmpty())
@@ -130,23 +131,23 @@ Bandeja::Bandeja(QObject *parent)
     qApp->installEventFilter(this);   // troca de tema → redesenha o simbólico
 
     // janela
-    QMenu *menuJanela = m_menu->addMenu(QIcon::fromTheme("window"), "Janela");
+    QMenu *menuJanela = m_menu->addMenu(QIcon::fromTheme("window"), T("Janela"));
     auto opcao = [&](const QString &nome, const QString &chave, bool padrao) {
         QAction *a = menuJanela->addAction(nome);
         a->setCheckable(true);
         a->setChecked(s.value(chave, padrao).toBool());
         connect(a, &QAction::toggled, this, [chave](bool v) { QSettings().setValue(chave, v); });
     };
-    opcao("Fechar para a bandeja", "janela/fecharBandeja", true);
-    opcao("Minimizar para a bandeja", "janela/minimizarBandeja", false);
-    opcao("Iniciar oculto na bandeja", "janela/iniciarOculto", true);
-    m_acaoAutostart = menuJanela->addAction("Iniciar com o sistema");
+    opcao(T("Fechar para a bandeja"), "janela/fecharBandeja", true);
+    opcao(T("Minimizar para a bandeja"), "janela/minimizarBandeja", false);
+    opcao(T("Iniciar oculto na bandeja"), "janela/iniciarOculto", true);
+    m_acaoAutostart = menuJanela->addAction(T("Iniciar com o sistema"));
     m_acaoAutostart->setCheckable(true);
     m_acaoAutostart->setChecked(QFile::exists(arquivoAutostart()));
     connect(m_acaoAutostart, &QAction::toggled, this, &Bandeja::alternarAutostart);
 
     m_menu->addSeparator();
-    m_menu->addAction(QIcon::fromTheme("application-exit"), "Sair", qApp, &QApplication::quit);
+    m_menu->addAction(QIcon::fromTheme("application-exit"), T("Sair"), qApp, &QApplication::quit);
 
     m_tray->setContextMenu(m_menu);
     connect(m_tray, &QSystemTrayIcon::activated, this, [this](QSystemTrayIcon::ActivationReason r) {
@@ -167,8 +168,8 @@ Bandeja::Bandeja(QObject *parent)
     connect(m_srv, &Servidor::ouvinteEntrou, this, [this](const QString &ip) {
         if (m_acaoAvisar->isChecked())
             m_tray->showMessage("MicCast",
-                                "Celular ouvindo o microfone (" + ip + ")"
-                                    + (m_ultimaAtivacao.isEmpty() ? QString() : "\nMicrofone: " + m_ultimaAtivacao),
+                                T("Celular ouvindo o microfone (") + ip + ")"
+                                    + (m_ultimaAtivacao.isEmpty() ? QString() : T("\nMicrofone: ") + m_ultimaAtivacao),
                                 QIcon(":/miccast.svg"), 5000);
         m_ultimaAtivacao.clear();
     });
@@ -220,9 +221,9 @@ QString Bandeja::executar(const QStringList &comandos)
         if (cmd == "potencia") {
             if (m_srv->definirVolume(arg.toInt())) {
                 m_janela->atualizarMicrofone();
-                saida << QString("Potência do microfone: %1%").arg(m_srv->volume());
+                saida << T("Potência do microfone: %1%").arg(m_srv->volume());
             } else {
-                saida << "Erro: não foi possível mudar a potência (pactl)";
+                saida << T("Erro: não foi possível mudar a potência (pactl)");
             }
         } else if (cmd == "filtro") {
             m_janela->definirNivelFiltro(arg.toInt());
@@ -243,32 +244,32 @@ QString Bandeja::textoStatus() const
 {
     QSettings s;
     QStringList t;
-    t << "MicCast " APP_VERSION " — aberto";
+    t << T("MicCast %1 — aberto").arg(APP_VERSION);
     const int v = m_srv->volume();
-    t << QString("Microfone:   %1 — potência %2, mudo: %3")
-             .arg(m_srv->nomeFonte(), v >= 0 ? QString("%1%").arg(v) : "?", m_srv->mudo() ? "SIM" : "não");
+    t << T("Microfone:   %1 — potência %2, mudo: %3")
+             .arg(m_srv->nomeFonte(), v >= 0 ? QString("%1%").arg(v) : "?", m_srv->mudo() ? T("SIM") : T("não"));
     if (m_grav->gravando()) {
         const qint64 seg = m_grav->segundos();
-        t << QString("Gravação:    GRAVANDO há %1:%2:%3 (%4 MB) → %5")
+        t << T("Gravação:    GRAVANDO há %1:%2:%3 (%4 MB) → %5")
                  .arg(seg / 3600, 2, 10, QChar('0')).arg((seg / 60) % 60, 2, 10, QChar('0'))
                  .arg(seg % 60, 2, 10, QChar('0')).arg(m_grav->bytes() / 1048576.0, 0, 'f', 1)
                  .arg(m_grav->arquivoAtual());
     } else {
-        t << "Gravação:    parada" + (m_grav->ultimoArquivo().isEmpty() ? QString()
-                                                                       : " (última: " + m_grav->ultimoArquivo() + ")");
+        t << T("Gravação:    parada") + (m_grav->ultimoArquivo().isEmpty() ? QString()
+                                                                       : T(" (última: ") + m_grav->ultimoArquivo() + ")");
         if (!m_grav->erro().isEmpty())
-            t << "             último erro: " + m_grav->erro();
+            t << T("             último erro: ") + m_grav->erro();
     }
-    t << "  Formato:   " + Gravador::nomesFormatos().value(m_janela->formatoGravacao());
-    t << "  Filtro de ruído grave: " + FiltroGraves::nomes().value(qBound(0, s.value("gravacao/filtro", 0).toInt(), 3));
-    t << "  Redutor de chiado:     " + RedutorChiado::nomes().value(qBound(0, s.value("gravacao/redutor", 0).toInt(), 3));
-    t << "  Pasta:     " + m_janela->pastaGravacao();
+    t << T("  Formato:   ") + Gravador::nomesFormatos().value(m_janela->formatoGravacao());
+    t << T("  Filtro de ruído grave: ") + FiltroGraves::nomes().value(qBound(0, s.value("gravacao/filtro", 0).toInt(), 3));
+    t << T("  Redutor de chiado:     ") + RedutorChiado::nomes().value(qBound(0, s.value("gravacao/redutor", 0).toInt(), 3));
+    t << T("  Pasta:     ") + m_janela->pastaGravacao();
     if (m_srv->ligado())
-        t << QString("Transmissão: ligada na porta %1 — %2").arg(m_srv->porta())
-                 .arg(m_srv->ouvintes().isEmpty() ? QString("ninguém ouvindo")
-                                                  : "ouvindo: " + m_srv->ouvintes().join(", "));
+        t << T("Transmissão: ligada na porta %1 — %2").arg(m_srv->porta())
+                 .arg(m_srv->ouvintes().isEmpty() ? T("ninguém ouvindo")
+                                                  : T("ouvindo: ") + m_srv->ouvintes().join(", "));
     else
-        t << "Transmissão: desligada" + (m_srv->erro().isEmpty() ? QString() : " (" + m_srv->erro() + ")");
+        t << T("Transmissão: desligada") + (m_srv->erro().isEmpty() ? QString() : " (" + m_srv->erro() + ")");
     return t.join('\n');
 }
 
@@ -283,7 +284,7 @@ void Bandeja::gravar(bool v)
     QSettings s;
     if (!m_grav->iniciar(m_janela->pastaGravacao(), m_srv->fonte(), m_srv->taxa(), m_srv->canais(),
                          m_janela->formatoGravacao()))
-        m_tray->showMessage("MicCast", "Não foi possível gravar: " + m_grav->erro(), QIcon(":/miccast.svg"), 8000);
+        m_tray->showMessage("MicCast", T("Não foi possível gravar: ") + m_grav->erro(), QIcon(":/miccast.svg"), 8000);
     redesenhar();
 }
 
@@ -339,16 +340,16 @@ void Bandeja::redesenhar()
 
     QString estado;
     if (!lig)
-        estado = m_srv->erro().isEmpty() ? "desligado" : "erro: " + m_srv->erro();
+        estado = m_srv->erro().isEmpty() ? T("desligado") : T("erro: ") + m_srv->erro();
     else if (n == 0)
-        estado = QString("pronto na porta %1").arg(m_srv->porta());
+        estado = T("pronto na porta %1").arg(m_srv->porta());
     else
-        estado = QString("transmitindo para %1").arg(m_srv->ouvintes().join(", "));
+        estado = T("transmitindo para %1").arg(m_srv->ouvintes().join(", "));
     if (m_grav->gravando())
-        estado += "\n● gravando no PC";
+        estado += T("\n● gravando no PC");
     m_tray->setToolTip("MicCast — " + estado);
     m_acaoGravar->setChecked(m_grav->gravando());
-    m_acaoGravar->setText(m_grav->gravando() ? "Parar gravação no PC" : "Gravar no PC");
+    m_acaoGravar->setText(m_grav->gravando() ? T("Parar gravação no PC") : T("Gravar no PC"));
     m_acaoEstado->setText("MicCast — " + estado.section('\n', 0, 0));
     m_acaoLigar->setChecked(lig);
     m_janela->atualizar();
@@ -397,9 +398,9 @@ void Bandeja::escolherIcone(const QString &tipo)
     QSettings s;
     if (tipo == "arquivo") {
         const QString arq = QFileDialog::getOpenFileName(
-            nullptr, "Ícone da bandeja",
+            nullptr, T("Ícone da bandeja"),
             m_arquivoIcone.isEmpty() ? QDir::homePath() : QFileInfo(m_arquivoIcone).absolutePath(),
-            "Imagens (*.svg *.svgz *.png *.jpg *.jpeg *.ico *.xpm *.bmp *.webp)");
+            T("Imagens (*.svg *.svgz *.png *.jpg *.jpeg *.ico *.xpm *.bmp *.webp)"));
         if (arq.isEmpty() || QIcon(arq).isNull()) {
             // cancelou ou imagem inválida: volta a marcar o tipo que estava
             const auto acoes = m_acaoIconeArquivo->actionGroup()->actions();
@@ -409,7 +410,7 @@ void Bandeja::escolherIcone(const QString &tipo)
             else
                 m_acaoIconeArquivo->setChecked(true);
             if (!arq.isEmpty())
-                QMessageBox::warning(nullptr, "MicCast", "Não foi possível abrir a imagem " + arq);
+                QMessageBox::warning(nullptr, "MicCast", T("Não foi possível abrir a imagem ") + arq);
             return;
         }
         m_arquivoIcone = arq;
@@ -438,14 +439,15 @@ void Bandeja::alternarAutostart(bool ligado)
     QDir().mkpath(QFileInfo(arq).absolutePath());
     QFile f(arq);
     if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        QMessageBox::warning(nullptr, "MicCast", "Não foi possível criar " + arq);
+        QMessageBox::warning(nullptr, "MicCast", T("Não foi possível criar ") + arq);
         m_acaoAutostart->setChecked(false);
         return;
     }
     f.write("[Desktop Entry]\n"
             "Type=Application\n"
             "Name=MicCast\n"
-            "Comment=Transmite o microfone para o celular\n"
+            "Comment=Streams this computer's microphone to your phone\n"
+            "Comment[pt_BR]=Transmite o microfone deste computador para o celular\n"
             "Exec=" + QApplication::applicationFilePath().toUtf8() + " --oculto\n"
             "Icon=miccast\n"
             "Terminal=false\n"

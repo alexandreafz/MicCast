@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:id="@+id/m_config" android:title="Servidores…" android:showAsAction="never" />
-    <item android:id="@+id/m_gravacoes" android:title="Onde ficam as gravações" android:showAsAction="never" />
+    <item android:id="@+id/m_config" android:title="@string/menu_servidores" android:showAsAction="never" />
+    <item android:id="@+id/m_gravacoes" android:title="@string/menu_gravacoes" android:showAsAction="never" />
 </menu>

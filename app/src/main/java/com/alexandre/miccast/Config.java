@@ -42,7 +42,7 @@ final class Config {
         }
 
         @Override
-        public String toString() { return nome.isEmpty() ? "(sem nome)" : nome; }
+        public String toString() { return nome.isEmpty() ? "—" : nome; }
     }
 
     static SharedPreferences prefs(Context c) {
@@ -53,7 +53,7 @@ final class Config {
 
     static List<Perfil> perfis(Context c) {
         SharedPreferences p = prefs(c);
-        migrar(p);
+        migrar(c, p);
         List<Perfil> l = new ArrayList<>();
         try {
             JSONArray a = new JSONArray(p.getString("perfis", "[]"));
@@ -85,11 +85,11 @@ final class Config {
     }
 
     /** Versão 1.0 guardava um servidor só: vira o perfil "Servidor 1". */
-    private static void migrar(SharedPreferences p) {
+    private static void migrar(Context c, SharedPreferences p) {
         if (p.contains("perfis") || !p.contains("token")) return;
         Perfil x = new Perfil();
         x.id = System.currentTimeMillis();
-        x.nome = "Servidor 1";
+        x.nome = c.getString(R.string.servidor_1);
         x.lan = p.getString("lan", "");
         x.tailscale = p.getString("tailscale", "");
         x.porta = p.getInt("porta", PORTA_PADRAO);
@@ -149,7 +149,7 @@ final class Config {
 
     static String nomeRede(Context c, String endereco) {
         if (endereco == null) return "";
-        if (endereco.equals(lan(c))) return "rede local";
+        if (endereco.equals(lan(c))) return c.getString(R.string.rede_local);
         if (endereco.equals(tailscale(c))) return "Tailscale";
         return endereco;
     }

@@ -33,7 +33,7 @@ final class Api {
 
     /** Tenta cada endereço (último bom primeiro). */
     static JSONObject pedir(Context c, String metodo, String caminho) throws IOException {
-        IOException ultimo = new IOException("servidor não configurado");
+        IOException ultimo = new IOException(c.getString(R.string.servidor_nao_configurado));
         for (String e : Config.enderecos(c)) {
             try {
                 JSONObject j = pedirEm(c, e, metodo, caminho, 2500);
@@ -50,10 +50,10 @@ final class Api {
 
     static JSONObject pedirEm(Context c, String endereco, String metodo, String caminho, int prazo)
             throws IOException {
-        return pedirEm(endereco, Config.porta(c), Config.token(c), metodo, caminho, prazo);
+        return pedirEm(c, endereco, Config.porta(c), Config.token(c), metodo, caminho, prazo);
     }
 
-    static JSONObject pedirEm(String endereco, int porta, String token, String metodo, String caminho, int prazo)
+    static JSONObject pedirEm(Context c, String endereco, int porta, String token, String metodo, String caminho, int prazo)
             throws IOException {
         URL url = new URL("http://" + Config.hostPorta(endereco, porta) + caminho);
         HttpURLConnection h = (HttpURLConnection) url.openConnection();
@@ -71,10 +71,10 @@ final class Api {
             if (codigo == 401) throw new ErroToken();
             InputStream in = codigo < 400 ? h.getInputStream() : h.getErrorStream();
             String corpo = ler(in);
-            if (codigo >= 400) throw new IOException("erro " + codigo + ": " + corpo);
+            if (codigo >= 400) throw new IOException(c.getString(R.string.erro_http, codigo) + ": " + corpo);
             return new JSONObject(corpo);
         } catch (org.json.JSONException j) {
-            throw new IOException("resposta inválida");
+            throw new IOException(c.getString(R.string.resposta_invalida));
         } finally {
             h.disconnect();
         }

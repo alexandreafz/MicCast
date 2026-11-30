@@ -126,7 +126,7 @@ public class AudioService extends Service {
         Estado.rodando = false;
         Estado.conectado = false;
         Estado.nivel = 0;
-        Estado.mensagem = "Parado";
+        Estado.mensagem = getString(R.string.parado);
         stopForeground(STOP_FOREGROUND_REMOVE);
         stopSelf();
     }
@@ -144,7 +144,7 @@ public class AudioService extends Service {
         while (ativo) {
             List<String> ends = Config.enderecos(this);
             if (ends.isEmpty() || Config.token(this).isEmpty()) {
-                Estado.mensagem = "Configure um servidor (menu ⋮ → Servidores…)";
+                Estado.mensagem = getString(R.string.msg_configure);
                 atualizarNotificacao(false);
                 dormir(2000);
                 continue;
@@ -155,10 +155,9 @@ public class AudioService extends Service {
                     receber(e);
                     falhas = 0;
                 } catch (Api.ErroToken t) {
-                    Estado.mensagem = "Token errado: confira no computador";
+                    Estado.mensagem = getString(R.string.msg_token_errado);
                 } catch (IOException x) {
-                    if (ativo) Estado.mensagem = "Sem conexão (" + Config.nomeRede(this, e) + ": " + motivo(x)
-                            + ") — tentando de novo…";
+                    if (ativo) Estado.mensagem = getString(R.string.msg_sem_conexao, Config.nomeRede(this, e), motivo(this, x));
                 }
                 Estado.conectado = false;
                 Estado.nivel = 0;
@@ -171,7 +170,7 @@ public class AudioService extends Service {
     }
 
     private void receber(String endereco) throws IOException {
-        Estado.mensagem = "Conectando (" + Config.nomeRede(this, endereco) + ")…";
+        Estado.mensagem = getString(R.string.msg_conectando, Config.nomeRede(this, endereco));
         String opcoes = "";
         if (aplicarAoConectar) {
             if (Config.desmutarAoOuvir(this)) opcoes += "&desmutar=1";
@@ -188,13 +187,13 @@ public class AudioService extends Service {
             h.setUseCaches(false);
             int codigo = h.getResponseCode();
             if (codigo == 401) throw new Api.ErroToken();
-            if (codigo != 200) throw new IOException("erro " + codigo);
+            if (codigo != 200) throw new IOException(getString(R.string.erro_http, codigo));
             taxa = parseInt(h.getHeaderField("X-Rate"), 48000);
             canais = parseInt(h.getHeaderField("X-Canais"), 1);
             aplicarAoConectar = false;
             Estado.enderecoBom = endereco;
             Estado.conectado = true;
-            Estado.mensagem = "Ouvindo " + Config.nomeServidor(this) + " pela " + Config.nomeRede(this, endereco);
+            Estado.mensagem = getString(R.string.msg_ouvindo, Config.nomeServidor(this), Config.nomeRede(this, endereco));
             atualizarNotificacao(false);
 
             filtro = null;   // conexão nova: filtros sem memória do áudio anterior
@@ -228,7 +227,7 @@ public class AudioService extends Service {
                 }
             }
         } catch (EOFException e) {
-            throw new IOException("o servidor encerrou a transmissão");
+            throw new IOException(getString(R.string.servidor_encerrou));
         } finally {
             conexao = null;
             h.disconnect();
@@ -334,7 +333,7 @@ public class AudioService extends Service {
                 Estado.bytesGravados = gravador.bytes();
             } catch (IOException e) {
                 Estado.querGravar = false;
-                Estado.mensagem = "Erro ao gravar: " + e.getMessage();
+                Estado.mensagem = getString(R.string.erro_gravar, e.getMessage());
                 fecharGravadorTravado();
                 atualizarNotificacao(true);
             }
@@ -368,7 +367,7 @@ public class AudioService extends Service {
     private void iniciarPrimeiroPlano() {
         NotificationManager nm = getSystemService(NotificationManager.class);
         if (nm.getNotificationChannel(CANAL) == null) {
-            NotificationChannel ch = new NotificationChannel(CANAL, "Transmissão", NotificationManager.IMPORTANCE_LOW);
+            NotificationChannel ch = new NotificationChannel(CANAL, getString(R.string.canal_notif), NotificationManager.IMPORTANCE_LOW);
             ch.setShowBadge(false);
             nm.createNotificationChannel(ch);
         }
@@ -390,16 +389,16 @@ public class AudioService extends Service {
         boolean grav = Estado.querGravar;
         Notification.Builder b = new Notification.Builder(this, CANAL)
                 .setSmallIcon(R.drawable.ic_notif)
-                .setContentTitle(grav ? "● Gravando — MicCast" : "MicCast")
+                .setContentTitle(grav ? getString(R.string.notif_gravando) : "MicCast")
                 .setContentText(Estado.mensagem)
                 .setContentIntent(abrir)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setCategory(Notification.CATEGORY_TRANSPORT)
                 .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
-                .addAction(new Notification.Action.Builder(null, grav ? "Parar gravação" : "Gravar",
+                .addAction(new Notification.Action.Builder(null, getString(grav ? R.string.acao_parar_gravacao : R.string.acao_gravar),
                         acao(grav ? PARAR_GRAVACAO : GRAVAR, 1)).build())
-                .addAction(new Notification.Action.Builder(null, "Desligar", acao(PARAR, 2)).build());
+                .addAction(new Notification.Action.Builder(null, getString(R.string.acao_desligar), acao(PARAR, 2)).build());
         if (grav) b.setUsesChronometer(true).setWhen(Estado.inicioGravacao).setShowWhen(true);
         return b.build();
     }
@@ -418,10 +417,10 @@ public class AudioService extends Service {
         }
     }
 
-    static String motivo(IOException x) {
-        if (x instanceof java.net.SocketTimeoutException) return "sem resposta";
-        if (x instanceof java.net.ConnectException) return "computador inacessível ou MicCast desligado";
-        if (x instanceof java.net.UnknownHostException) return "nome não encontrado";
+    static String motivo(android.content.Context c, IOException x) {
+        if (x instanceof java.net.SocketTimeoutException) return c.getString(R.string.motivo_sem_resposta);
+        if (x instanceof java.net.ConnectException) return c.getString(R.string.motivo_inacessivel);
+        if (x instanceof java.net.UnknownHostException) return c.getString(R.string.motivo_nome);
         String m = x.getMessage();
         return m == null ? x.getClass().getSimpleName() : m;
     }

@@ -1,4 +1,107 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">MicCast</string>
+    <string name="app_name" translatable="false">MicCast</string>
+    <string name="menos5" translatable="false">−5</string>
+    <string name="mais5" translatable="false">+5</string>
+    <string name="tempo_gravando" translatable="false">● %1$s   %2$.1f MB</string>
+    <string name="servidor_rotulo">Server:</string>
+    <string name="editar">Edit</string>
+    <string name="parado">Stopped</string>
+    <string name="ouvir">▶ Listen</string>
+    <string name="parar">■ Stop</string>
+    <string name="som_celular">Sound on the phone speaker</string>
+    <string name="filtro_titulo">Low-noise filter (wind, air, rumble)</string>
+    <string name="redutor_titulo">Hiss reducer</string>
+    <string name="mic_titulo">Computer microphone</string>
+    <string name="potencia_vazia">Gain: —</string>
+    <string name="potencia_fmt">Gain: %1$d%%</string>
+    <string name="potencia_amplificada">Gain: %1$d%% (amplified)</string>
+    <string name="mudo">Mute</string>
+    <string name="desmutar_ao_ouvir">When tapping Listen: unmute</string>
+    <string name="zerar_ao_ouvir" formatted="false">When tapping Listen: start at 0% gain</string>
+    <string name="gravacao_titulo">Recording</string>
+    <string name="formato_titulo">Format (applies from the next recording)</string>
+    <string name="gravar">● Record</string>
+    <string name="parar_gravacao">■ Stop recording</string>
+    <string name="tempo_aguardando">● %1$s   (waiting for audio…)</string>
+    <string name="gravacoes_em">Recordings in %1$s</string>
+    <string name="ultima_gravacao">Last: %1$s  (tap to play)\nin %2$s</string>
+    <string name="fonte_info">%1$s · %2$d Hz · %3$s · via %4$s</string>
+    <string name="estereo">stereo</string>
+    <string name="mono">mono</string>
+    <string name="servidor_inacessivel">Server unreachable: %1$s</string>
+    <string name="menu_servidores">Servers…</string>
+    <string name="menu_gravacoes">Where recordings are saved</string>
+    <string name="gravacoes_titulo">Recordings</string>
+    <string name="gravacoes_msg">Recordings (WAV or Opus) are saved in\n\n%1$s\n\nin the phone\'s internal storage. They show up in any music app or file manager.\n\nSize per hour (48 kHz mono): WAV ~340 MB, Opus ~14 MB.</string>
+    <string name="ok">OK</string>
+    <string name="nenhum_app">No app to play this file</string>
+    <string name="conectando_a">connecting to %1$s</string>
+    <string name="servidor_toast">Server: %1$s</string>
+    <string name="nenhum_servidor">No saved servers</string>
+    <string name="servidores_tocar">Servers — tap to edit</string>
+    <string name="novo_servidor_botao">＋ New server</string>
+    <string name="fechar">Close</string>
+    <string name="computador_n">Computer %1$d</string>
+    <string name="servidor_1">Server 1</string>
+    <string name="nome">Name</string>
+    <string name="nome_dica">e.g. Laptop</string>
+    <string name="end_lan">Local network (Wi-Fi) address</string>
+    <string name="end_lan_dica">e.g. 192.168.0.10</string>
+    <string name="end_ts">Tailscale address</string>
+    <string name="end_ts_dica">e.g. 100.64.0.10 or my-pc</string>
+    <string name="porta">Port</string>
+    <string name="token_rotulo">Token (shown in the MicCast window on the computer)</string>
+    <string name="dica_enderecos">Fill in one or both addresses. The app tries the one that worked last, then the other.</string>
+    <string name="novo_servidor">New server</string>
+    <string name="editar_servidor">Edit server</string>
+    <string name="cancelar">Cancel</string>
+    <string name="salvar_testar">Save and test</string>
+    <string name="excluir">Delete</string>
+    <string name="excluir_pergunta">Delete the server \"%1$s\"?</string>
+    <string name="testando">Testing…</string>
+    <string name="rede_local_titulo">Local network</string>
+    <string name="rede_local">local network</string>
+    <string name="teste_ok">OK ✓  microphone at %1$d%%</string>
+    <string name="token_errado">wrong token</string>
+    <string name="falhou">failed — %1$s</string>
+    <string name="teste_titulo">Test — %1$s</string>
+    <string name="msg_configure">Set up a server (menu ⋮ → Servers…)</string>
+    <string name="msg_token_errado">Wrong token: check it on the computer</string>
+    <string name="msg_sem_conexao">No connection (%1$s: %2$s) — retrying…</string>
+    <string name="msg_conectando">Connecting (%1$s)…</string>
+    <string name="msg_ouvindo">Listening to %1$s via %2$s</string>
+    <string name="servidor_encerrou">the server ended the stream</string>
+    <string name="erro_gravar">Recording error: %1$s</string>
+    <string name="canal_notif">Streaming</string>
+    <string name="notif_gravando">● Recording — MicCast</string>
+    <string name="acao_gravar">Record</string>
+    <string name="acao_parar_gravacao">Stop recording</string>
+    <string name="acao_desligar">Turn off</string>
+    <string name="motivo_sem_resposta">no response</string>
+    <string name="motivo_inacessivel">computer unreachable or MicCast off</string>
+    <string name="motivo_nome">name not found</string>
+    <string name="erro_http">HTTP error %1$d</string>
+    <string name="resposta_invalida">invalid response</string>
+    <string name="servidor_nao_configurado">server not set up</string>
+    <string name="opus_nao_suportado">this phone can\'t record Opus: %1$s</string>
+    <string name="codificador_opus">Opus encoder: %1$s</string>
+    <string name="erro_criar_arquivo">could not create the file</string>
+    <string name="erro_abrir_arquivo">could not open the file</string>
+    <string-array name="formatos">
+        <item>WAV (lossless, ~340 MB per hour)</item>
+        <item>Opus (compact, ~14 MB per hour)</item>
+    </string-array>
+    <string-array name="filtro_niveis">
+        <item>Off</item>
+        <item>Light (cuts below 80 Hz)</item>
+        <item>Medium (below 150 Hz)</item>
+        <item>Strong (below 250 Hz)</item>
+    </string-array>
+    <string-array name="redutor_niveis">
+        <item>Off</item>
+        <item>Light</item>
+        <item>Medium</item>
+        <item>Strong</item>
+    </string-array>
 </resources>

@@ -1,4 +1,5 @@
 #include "servidor.h"
+#include "traducao.h"
 
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -68,7 +69,7 @@ bool Servidor::ligar(quint16 porta)
     m_porta = porta;
     m_erro.clear();
     if (!m_srv->listen(QHostAddress::Any, porta)) {
-        m_erro = QString("não foi possível abrir a porta %1: %2").arg(porta).arg(m_srv->errorString());
+        m_erro = T("não foi possível abrir a porta %1: %2").arg(porta).arg(m_srv->errorString());
         emit estadoMudou();
         return false;
     }
@@ -193,11 +194,11 @@ QString Servidor::aplicarAoConectar(bool desmutar, int vol)
 {
     QStringList feito;
     if (desmutar && mudo() && definirMudo(false))
-        feito << "mudo desligado";
+        feito << T("mudo desligado");
     if (vol >= 0) {
         const int v = volume();
         if (v != vol && definirVolume(vol))
-            feito << QString("potência %1% → %2%").arg(v).arg(qBound(0, vol, int(VolumeMax)));
+            feito << T("potência %1% → %2%").arg(v).arg(qBound(0, vol, int(VolumeMax)));
     }
     if (feito.isEmpty())
         return {};

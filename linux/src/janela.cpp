@@ -1,4 +1,5 @@
 #include "janela.h"
+#include "traducao.h"
 
 #include "dsp.h"
 #include "gravador.h"
@@ -51,7 +52,7 @@ Janela::Janela(Servidor *srv, Gravador *grav, QWidget *parent) : QWidget(parent)
     layTrans->addLayout(linhaLigar);
 
     // microfone
-    auto *grupoMic = new QGroupBox("Microfone");
+    auto *grupoMic = new QGroupBox(T("Microfone"));
     auto *formMic = new QVBoxLayout(grupoMic);
     auto *linhaVol = new QHBoxLayout;
     m_volume = new QSlider(Qt::Horizontal);
@@ -62,11 +63,11 @@ Janela::Janela(Servidor *srv, Gravador *grav, QWidget *parent) : QWidget(parent)
     m_volumeTxt = new QLabel("—");
     m_volumeTxt->setMinimumWidth(48);
     m_volumeTxt->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-    linhaVol->addWidget(new QLabel("Potência:"));
+    linhaVol->addWidget(new QLabel(T("Potência:")));
     linhaVol->addWidget(m_volume, 1);
     linhaVol->addWidget(m_volumeTxt);
     formMic->addLayout(linhaVol);
-    m_mudo = new QCheckBox("Mudo");
+    m_mudo = new QCheckBox(T("Mudo"));
     formMic->addWidget(m_mudo);
 
     m_fonte = new QLabel;
@@ -90,11 +91,11 @@ Janela::Janela(Servidor *srv, Gravador *grav, QWidget *parent) : QWidget(parent)
     });
 
     // dados para o celular
-    auto *grupoCel = new QGroupBox("Para conectar o celular");
+    auto *grupoCel = new QGroupBox(T("Para conectar o celular"));
     auto *form = new QFormLayout(grupoCel);
     m_enderecos = new QLabel;
     m_enderecos->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    form->addRow("Endereços:", m_enderecos);
+    form->addRow(T("Endereços:"), m_enderecos);
     m_porta = new QSpinBox;
     m_porta->setRange(1024, 65535);
     m_porta->setKeyboardTracking(false);
@@ -102,7 +103,7 @@ Janela::Janela(Servidor *srv, Gravador *grav, QWidget *parent) : QWidget(parent)
         if (!m_preenchendo)
             emit portaPedida(p);
     });
-    form->addRow("Porta:", m_porta);
+    form->addRow(T("Porta:"), m_porta);
     auto *linhaToken = new QHBoxLayout;
     m_token = new QLabel;
     m_token->setTextInteractionFlags(Qt::TextSelectableByMouse);
@@ -111,24 +112,24 @@ Janela::Janela(Servidor *srv, Gravador *grav, QWidget *parent) : QWidget(parent)
     mono.setPointSizeF(font().pointSizeF() * 1.2);
     m_token->setFont(mono);
     linhaToken->addWidget(m_token, 1);
-    auto *copiar = new QPushButton(QIcon::fromTheme("edit-copy"), "Copiar");
+    auto *copiar = new QPushButton(QIcon::fromTheme("edit-copy"), T("Copiar"));
     connect(copiar, &QPushButton::clicked, this, [this] { QApplication::clipboard()->setText(m_srv->token()); });
     linhaToken->addWidget(copiar);
-    auto *novo = new QPushButton(QIcon::fromTheme("view-refresh"), "Gerar outro");
+    auto *novo = new QPushButton(QIcon::fromTheme("view-refresh"), T("Gerar outro"));
     connect(novo, &QPushButton::clicked, this, [this] {
         if (QMessageBox::question(this, "MicCast",
-                                  "Gerar outro token? O celular vai precisar do novo para conectar.")
+                                  T("Gerar outro token? O celular vai precisar do novo para conectar."))
             == QMessageBox::Yes)
             emit novoTokenPedido();
     });
     linhaToken->addWidget(novo);
-    form->addRow("Token:", linhaToken);
+    form->addRow(T("Token:"), linhaToken);
     layTrans->addWidget(grupoCel);
     layTrans->addStretch();
 
     m_abas = new QTabWidget;
-    m_abas->addTab(abaTransmissao, QIcon::fromTheme("network-wireless"), "Transmissão");
-    m_abas->addTab(criarAbaGravacao(), QIcon::fromTheme("media-record"), "Gravação");
+    m_abas->addTab(abaTransmissao, QIcon::fromTheme("network-wireless"), T("Transmissão"));
+    m_abas->addTab(criarAbaGravacao(), QIcon::fromTheme("media-record"), T("Gravação"));
     m_abas->setCurrentIndex(QSettings().value("janela/aba", 0).toInt());
     connect(m_abas, &QTabWidget::currentChanged, this, [](int i) { QSettings().setValue("janela/aba", i); });
     raiz->addWidget(m_abas, 1);
@@ -177,18 +178,18 @@ QWidget *Janela::criarAbaGravacao()
     m_avisoGravacao->hide();
     lay->addWidget(m_avisoGravacao);
 
-    auto *grupoRuido = new QGroupBox("Redução de ruído (vai para o arquivo)");
+    auto *grupoRuido = new QGroupBox(T("Redução de ruído (vai para o arquivo)"));
     auto *form = new QFormLayout(grupoRuido);
     m_comboFiltro = new QComboBox;
     auto *filtro = m_comboFiltro;
     filtro->addItems(FiltroGraves::nomes());
     filtro->setCurrentIndex(qBound(0, s.value("gravacao/filtro", 0).toInt(), 3));
-    form->addRow("Ruído grave (vento, ar, ronco):", filtro);
+    form->addRow(T("Ruído grave (vento, ar, ronco):"), filtro);
     m_comboRedutor = new QComboBox;
     auto *redutor = m_comboRedutor;
     redutor->addItems(RedutorChiado::nomes());
     redutor->setCurrentIndex(qBound(0, s.value("gravacao/redutor", 0).toInt(), 3));
-    form->addRow("Redutor de chiado:", redutor);
+    form->addRow(T("Redutor de chiado:"), redutor);
     m_grav->definirNivelFiltro(filtro->currentIndex());
     m_grav->definirNivelRedutor(redutor->currentIndex());
     connect(filtro, &QComboBox::currentIndexChanged, this, [this](int i) {
@@ -201,7 +202,7 @@ QWidget *Janela::criarAbaGravacao()
     });
     lay->addWidget(grupoRuido);
 
-    auto *grupoArq = new QGroupBox("Arquivos (WAV)");
+    auto *grupoArq = new QGroupBox(T("Arquivos"));
     auto *formArq = new QFormLayout(grupoArq);
     auto *linhaPasta = new QHBoxLayout;
     m_pastaGravacao = new QLabel;
@@ -209,35 +210,35 @@ QWidget *Janela::criarAbaGravacao()
     m_pastaGravacao->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     definirPasta(s.value("gravacao/pasta", Gravador::pastaPadrao()).toString());
     linhaPasta->addWidget(m_pastaGravacao, 1);
-    auto *escolher = new QPushButton(QIcon::fromTheme("folder-open"), "Escolher…");
+    auto *escolher = new QPushButton(QIcon::fromTheme("folder-open"), T("Escolher…"));
     connect(escolher, &QPushButton::clicked, this, [this] {
-        const QString p = QFileDialog::getExistingDirectory(this, "Pasta das gravações", m_pasta);
+        const QString p = QFileDialog::getExistingDirectory(this, T("Pasta das gravações"), m_pasta);
         if (p.isEmpty())
             return;
         definirPasta(p);
         QSettings().setValue("gravacao/pasta", p);
     });
     linhaPasta->addWidget(escolher);
-    auto *abrir = new QPushButton(QIcon::fromTheme("document-open-folder"), "Abrir");
+    auto *abrir = new QPushButton(QIcon::fromTheme("document-open-folder"), T("Abrir"));
     connect(abrir, &QPushButton::clicked, this, [this] {
         QDir().mkpath(m_pasta);
         QDesktopServices::openUrl(QUrl::fromLocalFile(m_pasta));
     });
     linhaPasta->addWidget(abrir);
-    formArq->addRow("Pasta:", linhaPasta);
+    formArq->addRow(T("Pasta:"), linhaPasta);
     m_formato = new QComboBox;
     m_formato->addItems(Gravador::nomesFormatos());
     m_formato->setCurrentIndex(qBound(0, s.value("gravacao/formato", 0).toInt(), 1));   // padrão: WAV
     connect(m_formato, &QComboBox::currentIndexChanged, this,
             [](int i) { QSettings().setValue("gravacao/formato", i); });
-    formArq->addRow("Formato:", m_formato);
+    formArq->addRow(T("Formato:"), m_formato);
     m_ultimaGravacao = new QLabel("—");
     m_ultimaGravacao->setTextFormat(Qt::RichText);
     m_ultimaGravacao->setWordWrap(true);
     connect(m_ultimaGravacao, &QLabel::linkActivated, this,
             [](const QString &l) { QDesktopServices::openUrl(QUrl(l)); });
-    formArq->addRow("Última:", m_ultimaGravacao);
-    auto *obs = new QLabel("O formato vale a partir da próxima gravação. Grava direto no PC, mesmo com a transmissão desligada.");
+    formArq->addRow(T("Última:"), m_ultimaGravacao);
+    auto *obs = new QLabel(T("O formato vale a partir da próxima gravação. Grava direto no PC, mesmo com a transmissão desligada."));
     obs->setStyleSheet("color: palette(placeholder-text);");
     obs->setWordWrap(true);
     formArq->addRow(obs);
@@ -292,7 +293,7 @@ void Janela::atualizarGravacao()
         m_tiqueGravacao.stop();
     m_botaoGravar->setChecked(g);
     m_formato->setEnabled(!g);
-    m_botaoGravar->setText(g ? "Parar gravação" : "Gravar");
+    m_botaoGravar->setText(g ? T("Parar gravação") : T("Gravar"));
     m_botaoGravar->setIcon(QIcon::fromTheme(g ? "media-playback-stop" : "media-record"));
     if (g) {
         const qint64 s = m_grav->segundos();
@@ -303,7 +304,7 @@ void Janela::atualizarGravacao()
                                      .arg(m_grav->bytes() / 1048576.0, 0, 'f', 1));
         m_tempoGravacao->setStyleSheet("color: #d32f2f;");
     } else {
-        m_tempoGravacao->setText(m_grav->erro().isEmpty() ? "Parado" : "Erro: " + m_grav->erro());
+        m_tempoGravacao->setText(m_grav->erro().isEmpty() ? T("Parado") : T("Erro: ") + m_grav->erro());
         m_tempoGravacao->setStyleSheet("");
     }
     const int alvo = qRound(m_grav->nivel() * 100);
@@ -315,12 +316,16 @@ void Janela::atualizarGravacao()
     // aviso quando o microfone vai gravar silêncio
     const bool mudo = m_mudo->isChecked(), zero = m_volume->isEnabled() && m_volume->value() == 0;
     m_avisoGravacao->setVisible(mudo || zero);
-    m_avisoGravacao->setText(mudo ? "Atenção: o microfone está no MUDO — a gravação ficará em silêncio."
-                                  : "Atenção: a potência do microfone está em 0% — a gravação ficará em silêncio.");
+    m_avisoGravacao->setText(mudo ? T("Atenção: o microfone está no MUDO — a gravação ficará em silêncio.")
+                                  : T("Atenção: a potência do microfone está em 0% — a gravação ficará em silêncio."));
 }
 
 QString Janela::textoEnderecos() const
 {
+    // só para capturas de tela da documentação: endereços de exemplo no lugar dos reais
+    QString exemplo = qEnvironmentVariable("MICCAST_ENDERECOS_EXEMPLO");
+    if (!exemplo.isEmpty())
+        return exemplo.replace("\\n", "\n");
     QStringList lan, ts;
     for (const QNetworkInterface &i : QNetworkInterface::allInterfaces()) {
         if (!(i.flags() & QNetworkInterface::IsUp) || (i.flags() & QNetworkInterface::IsLoopBack))
@@ -338,9 +343,9 @@ QString Janela::textoEnderecos() const
         }
     }
     QStringList linhas;
-    linhas << "Rede local: " + (lan.isEmpty() ? QString("—") : lan.join(", "));
-    linhas << "Tailscale: " + (ts.isEmpty() ? QString("— (desligado)")
-                                            : ts.join(", ") + "  ou  " + QSysInfo::machineHostName());
+    linhas << T("Rede local: ") + (lan.isEmpty() ? QString("—") : lan.join(", "));
+    linhas << T("Tailscale: ") + (ts.isEmpty() ? T("— (desligado)")
+                                            : ts.join(", ") + T("  ou  ") + QSysInfo::machineHostName());
     return linhas.join('\n');
 }
 
@@ -349,15 +354,15 @@ void Janela::atualizar()
     m_preenchendo = true;
     const bool lig = m_srv->ligado();
     m_botaoLigar->setChecked(lig);
-    m_botaoLigar->setText(lig ? "Transmitindo" : "Desligado");
+    m_botaoLigar->setText(lig ? T("Transmitindo") : T("Desligado"));
     m_botaoLigar->setIcon(QIcon::fromTheme(lig ? "media-playback-start" : "media-playback-stop"));
     QString t;
     if (!lig)
-        t = m_srv->erro().isEmpty() ? "Clique para ligar." : "Erro: " + m_srv->erro();
+        t = m_srv->erro().isEmpty() ? T("Clique para ligar.") : T("Erro: ") + m_srv->erro();
     else if (m_srv->ouvintes().isEmpty())
-        t = "Aguardando o celular…";
+        t = T("Aguardando o celular…");
     else
-        t = QString("Ouvindo agora: %1").arg(m_srv->ouvintes().join(", "));
+        t = T("Ouvindo agora: %1").arg(m_srv->ouvintes().join(", "));
     m_estado->setText(t);
     m_enderecos->setText(textoEnderecos());
     m_porta->setValue(m_srv->porta());

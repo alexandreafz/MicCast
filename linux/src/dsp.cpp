@@ -1,4 +1,5 @@
 #include "dsp.h"
+#include "traducao.h"
 
 #include <algorithm>
 #include <cmath>
@@ -61,7 +62,7 @@ const std::array<int, 4> FiltroGraves::Cortes = {0, 80, 150, 250};
 
 QStringList FiltroGraves::nomes()
 {
-    return {"Desligado", "Leve (corta abaixo de 80 Hz)", "Médio (abaixo de 150 Hz)", "Forte (abaixo de 250 Hz)"};
+    return {T("Desligado"), T("Leve (corta abaixo de 80 Hz)"), T("Médio (abaixo de 150 Hz)"), T("Forte (abaixo de 250 Hz)")};
 }
 
 FiltroGraves::FiltroGraves(int taxa, int canais, int corte)
@@ -204,7 +205,7 @@ struct RedutorChiado::Canal
 
 QStringList RedutorChiado::nomes()
 {
-    return {"Desligado", "Leve", "Médio", "Forte"};
+    return {T("Desligado"), T("Leve"), T("Médio"), T("Forte")};
 }
 
 RedutorChiado::RedutorChiado(int taxa, int canais, int nivel)

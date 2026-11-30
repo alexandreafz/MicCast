@@ -19,7 +19,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Servidor:"
+                android:text="@string/servidor_rotulo"
                 android:textColor="@color/barra"
                 android:textStyle="bold" />
 
@@ -34,14 +34,14 @@
                 style="@android:style/Widget.Material.Button.Borderless.Colored"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Editar" />
+                android:text="@string/editar" />
         </LinearLayout>
 
         <TextView
             android:id="@+id/estado"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Parado"
+            android:text="@string/parado"
             android:textSize="18sp"
             android:textStyle="bold" />
 
@@ -58,7 +58,7 @@
             android:layout_width="match_parent"
             android:layout_height="64dp"
             android:layout_marginTop="16dp"
-            android:text="Ouvir"
+            android:text="@string/ouvir"
             android:textSize="18sp" />
 
         <Switch
@@ -67,13 +67,13 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:paddingVertical="8dp"
-            android:text="Som no alto-falante do celular" />
+            android:text="@string/som_celular" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Filtro de ruído grave (vento, ar, ronco)" />
+            android:text="@string/filtro_titulo" />
 
         <Spinner
             android:id="@+id/filtro"
@@ -84,7 +84,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Redutor de chiado" />
+            android:text="@string/redutor_titulo" />
 
         <Spinner
             android:id="@+id/redutor"
@@ -95,7 +95,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
-            android:text="Microfone do computador"
+            android:text="@string/mic_titulo"
             android:textColor="@color/barra"
             android:textStyle="bold" />
 
@@ -104,7 +104,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:text="Potência: —"
+            android:text="@string/potencia_vazia"
             android:textSize="16sp" />
 
         <LinearLayout
@@ -118,7 +118,7 @@
                 style="@android:style/Widget.Material.Button.Borderless.Colored"
                 android:layout_width="56dp"
                 android:layout_height="wrap_content"
-                android:text="−5" />
+                android:text="@string/menos5" />
 
             <SeekBar
                 android:id="@+id/volume"
@@ -132,26 +132,26 @@
                 style="@android:style/Widget.Material.Button.Borderless.Colored"
                 android:layout_width="56dp"
                 android:layout_height="wrap_content"
-                android:text="+5" />
+                android:text="@string/mais5" />
         </LinearLayout>
 
         <CheckBox
             android:id="@+id/mudo"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Mudo" />
+            android:text="@string/mudo" />
 
         <CheckBox
             android:id="@+id/desmutar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Ao tocar em Ouvir: tirar o mudo" />
+            android:text="@string/desmutar_ao_ouvir" />
 
         <CheckBox
             android:id="@+id/zerar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Ao tocar em Ouvir: começar com potência 0%" />
+            android:text="@string/zerar_ao_ouvir" />
 
         <TextView
             android:id="@+id/fonte"
@@ -164,7 +164,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
-            android:text="Gravação"
+            android:text="@string/gravacao_titulo"
             android:textColor="@color/barra"
             android:textStyle="bold" />
 
@@ -172,7 +172,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:text="Formato (vale a partir da próxima gravação)" />
+            android:text="@string/formato_titulo" />
 
         <Spinner
             android:id="@+id/formato"
@@ -184,7 +184,7 @@
             android:layout_width="match_parent"
             android:layout_height="64dp"
             android:layout_marginTop="6dp"
-            android:text="● Gravar"
+            android:text="@string/gravar"
             android:textSize="18sp" />
 
         <TextView
