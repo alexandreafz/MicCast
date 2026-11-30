@@ -26,6 +26,8 @@ public:
     int formatoGravacao() const;
     void definirNivelFiltro(int n);
     void definirNivelRedutor(int n);
+    /** Janela "Sobre": versão, autor, licença e página do projeto. */
+    static void mostrarSobre(QWidget *pai);
 
 signals:
     void ligarPedido(bool ligar);

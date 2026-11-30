@@ -1,6 +1,147 @@
 # MicCast
 
-🇧🇷 [Português](#português) · 🇺🇸 [English](#english)
+🇺🇸 [English](#english) · 🇧🇷 [Português](#português)
+
+---
+
+## English
+
+### What it is
+
+**MicCast** turns your phone into a **receiver for your computer's microphone**. The Linux
+program streams the microphone over the **local network** or **Tailscale**, and the Android app
+listens, **changes the microphone gain remotely** and **records** the audio. The Linux program
+can also record straight on the PC.
+
+Both have an optional **low-noise filter** (wind, air conditioning, rumble) and **hiss reducer**,
+and record to **WAV** (lossless, the default) or **Opus** (compact, ~14 MB per hour).
+
+| Phone (Android) | Computer (Linux) |
+|---|---|
+| <img src="docs/android-en.png" alt="MicCast app on the phone, listening to the computer" width="300"> | <img src="docs/linux-streaming.png" alt="MicCast window on Linux, Streaming tab" width="400"><br><img src="docs/linux-recording.png" alt="MicCast window on Linux, Recording tab" width="400"> |
+
+### How it works
+
+| Folder | What it is |
+|---|---|
+| [`linux/`](linux/) | **miccast** program (C++/Qt6): sits in the system tray, streams the microphone, records on the PC and can be controlled from the command line |
+| [`app/`](app/) | **MicCast** Android app (Java): listens, controls the microphone gain and records |
+
+The computer captures the microphone with PipeWire/PulseAudio (`parec`) and sends uncompressed
+audio (PCM 48 kHz mono, ~770 kbit/s) over HTTP on port **8765**, protected by a **token**. The
+phone reconnects by itself if the network drops, trying first the address that worked last and
+then the other one (local network or Tailscale).
+
+### 📥 Download (no building needed)
+
+Open the [**latest release**][release] and download, under *Assets*:
+
+**On the computer (Debian/Ubuntu)** — `miccast_….deb`:
+
+1. Install it with a double click in your package installer, or in the terminal:
+   ```sh
+   sudo apt install ./miccast_*.deb
+   ```
+2. Open **MicCast** from the applications menu. It stays in the tray; click the icon to see the
+   window with the **addresses** and the **token**.
+3. If you use a firewall, open port 8765 for the local network and Tailscale (example with `ufw`):
+   ```sh
+   sudo ufw allow from 192.168.0.0/24 to any port 8765 proto tcp
+   sudo ufw allow in on tailscale0 to any port 8765 proto tcp
+   ```
+
+Requires Debian 13 (trixie) or newer, or Ubuntu 25.04 or newer, with PipeWire or PulseAudio.
+
+> [!NOTE]
+> The Linux version has **only been tested on Debian 13.8** (KDE Plasma, PipeWire). It should work on
+> other distributions and versions, but they have not been tested.
+
+**On the phone** — `MicCast-….apk`:
+
+1. Download the `.apk` on your phone and open it. If Android asks, allow it to **install unknown
+   apps**.
+2. If Play Protect warns you, tap **More details → Install anyway** (the app doesn't come from the
+   Play Store).
+3. Open **MicCast**, add your computer (name, local network and/or Tailscale address, port and
+   token) and tap **Save and test**.
+
+Requires Android 10 or newer. The app only talks to the computers you add; it collects no data.
+
+### Using it
+
+**On the phone**
+
+- **Server**: pick the computer at the top of the screen. You can save several (**Edit** button).
+- **▶ Listen**: keeps playing with the screen off (notification with *Record* and *Turn off*).
+  "When tapping Listen" can **unmute** and **start at 0% gain** on the computer.
+- **Gain**: slider from 0 to 150% and −5/+5 buttons; **Mute**.
+- **Low-noise filter** and **Hiss reducer**: Off, Light, Medium or Strong. They apply to what you
+  hear and to the recording.
+- **● Record**: WAV or Opus in `Recordings/MicCast` (Android 12+) or `Music/MicCast`. If the app
+  is closed midway, the file is still playable. You can record with the phone's sound off.
+- For long recordings with the screen off, set MicCast (and Tailscale, if you use it) to
+  **Unrestricted** battery usage (Settings → Apps → Battery).
+
+**On the computer**
+
+- **Microphone** (top of the window): gain and mute, for streaming and recording.
+- **Streaming tab**: turn on/off, who is listening, addresses, port and token.
+- **Recording tab**: record on the PC with the same filters as the app, WAV or Opus format,
+  folder (default `~/Music/MicCast`).
+- **Tray**: a small red dot on the icon while recording; a badge with the number of phones
+  listening. Menu: stream, record, start the server on launch, icon, window options.
+- **Command line** (`miccast --help`, `man miccast`):
+  ```sh
+  miccast --status                                         # microphone, recording and streaming
+  miccast --filter strong --denoise medium --gain 20       # settings (apply right away)
+  miccast --record                                         # start recording right away
+  ```
+  Every option has an English and a Portuguese name (`--record`/`--gravar`, `--gain`/`--potencia`,
+  `--filter`/`--filtro`, `--denoise`/`--redutor`, `--hidden`/`--oculto`). When the program is not
+  running, `--status` and the settings work even over SSH, without a display.
+
+The interface is in English or Brazilian Portuguese, following the system language (on Linux,
+force one with `MICCAST_IDIOMA=en` or `MICCAST_IDIOMA=pt`).
+
+### Building from source
+
+**Linux — Debian/Ubuntu** (builds the `.deb`):
+
+```sh
+sudo apt install build-essential cmake qt6-base-dev qt6-svg-dev libopus-dev libogg-dev \
+                 pkg-config pulseaudio-utils dpkg-dev
+linux/packaging/build-deb.sh          # -> linux/dist/miccast_<version>-1_amd64.deb
+sudo apt install ./linux/dist/miccast_*.deb
+```
+
+**Linux — any distribution** (CMake): requires Qt 6 (Widgets, Network, Svg), libopus, libogg and
+`parec`/`pactl` (PipeWire or PulseAudio).
+
+```sh
+cmake -S linux -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+cmake --build build -j$(nproc)
+sudo cmake --install build
+```
+
+**Android** (JDK 17 and Android SDK 35):
+
+```sh
+./gradlew assembleRelease        # -> app/build/outputs/apk/release/
+```
+
+To sign with your own key, create `keystore/miccast.jks` and `keystore/keystore.properties`
+(`storePassword=…` and `keyAlias=…`); without them the APK is unsigned.
+
+### ☕ Support the project
+
+If MicCast helped you, consider buying me a coffee:
+
+<a href="https://buymeacoffee.com/alexandreafz"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy me a coffee" height="60" width="217"></a>
+
+**Author:** Alexandre Ferreira — [github.com/alexandreafz](https://github.com/alexandreafz)
+
+**License:** [MIT](LICENSE). Tailscale is a trademark of Tailscale Inc.; Android is a trademark of
+Google LLC. MicCast is not affiliated with any of these companies.
 
 ---
 
@@ -143,146 +284,5 @@ Se o MicCast te ajudou, considere me pagar um café:
 
 **Licença:** [MIT](LICENSE). Tailscale é marca da Tailscale Inc.; Android é marca do Google LLC.
 O MicCast não é afiliado a nenhuma dessas empresas.
-
----
-
-## English
-
-### What it is
-
-**MicCast** turns your phone into a **receiver for your computer's microphone**. The Linux
-program streams the microphone over the **local network** or **Tailscale**, and the Android app
-listens, **changes the microphone gain remotely** and **records** the audio. The Linux program
-can also record straight on the PC.
-
-Both have an optional **low-noise filter** (wind, air conditioning, rumble) and **hiss reducer**,
-and record to **WAV** (lossless, the default) or **Opus** (compact, ~14 MB per hour).
-
-| Phone (Android) | Computer (Linux) |
-|---|---|
-| <img src="docs/android-en.png" alt="MicCast app on the phone, listening to the computer" width="300"> | <img src="docs/linux-streaming.png" alt="MicCast window on Linux, Streaming tab" width="400"><br><img src="docs/linux-recording.png" alt="MicCast window on Linux, Recording tab" width="400"> |
-
-### How it works
-
-| Folder | What it is |
-|---|---|
-| [`linux/`](linux/) | **miccast** program (C++/Qt6): sits in the system tray, streams the microphone, records on the PC and can be controlled from the command line |
-| [`app/`](app/) | **MicCast** Android app (Java): listens, controls the microphone gain and records |
-
-The computer captures the microphone with PipeWire/PulseAudio (`parec`) and sends uncompressed
-audio (PCM 48 kHz mono, ~770 kbit/s) over HTTP on port **8765**, protected by a **token**. The
-phone reconnects by itself if the network drops, trying first the address that worked last and
-then the other one (local network or Tailscale).
-
-### 📥 Download (no building needed)
-
-Open the [**latest release**][release] and download, under *Assets*:
-
-**On the computer (Debian/Ubuntu)** — `miccast_….deb`:
-
-1. Install it with a double click in your package installer, or in the terminal:
-   ```sh
-   sudo apt install ./miccast_*.deb
-   ```
-2. Open **MicCast** from the applications menu. It stays in the tray; click the icon to see the
-   window with the **addresses** and the **token**.
-3. If you use a firewall, open port 8765 for the local network and Tailscale (example with `ufw`):
-   ```sh
-   sudo ufw allow from 192.168.0.0/24 to any port 8765 proto tcp
-   sudo ufw allow in on tailscale0 to any port 8765 proto tcp
-   ```
-
-Requires Debian 13 (trixie) or newer, or Ubuntu 25.04 or newer, with PipeWire or PulseAudio.
-
-> [!NOTE]
-> The Linux version has **only been tested on Debian 13.8** (KDE Plasma, PipeWire). It should work on
-> other distributions and versions, but they have not been tested.
-
-**On the phone** — `MicCast-….apk`:
-
-1. Download the `.apk` on your phone and open it. If Android asks, allow it to **install unknown
-   apps**.
-2. If Play Protect warns you, tap **More details → Install anyway** (the app doesn't come from the
-   Play Store).
-3. Open **MicCast**, add your computer (name, local network and/or Tailscale address, port and
-   token) and tap **Save and test**.
-
-Requires Android 10 or newer. The app only talks to the computers you add; it collects no data.
-
-### Using it
-
-**On the phone**
-
-- **Server**: pick the computer at the top of the screen. You can save several (**Edit** button).
-- **▶ Listen**: keeps playing with the screen off (notification with *Record* and *Turn off*).
-  "When tapping Listen" can **unmute** and **start at 0% gain** on the computer.
-- **Gain**: slider from 0 to 150% and −5/+5 buttons; **Mute**.
-- **Low-noise filter** and **Hiss reducer**: Off, Light, Medium or Strong. They apply to what you
-  hear and to the recording.
-- **● Record**: WAV or Opus in `Recordings/MicCast` (Android 12+) or `Music/MicCast`. If the app
-  is closed midway, the file is still playable. You can record with the phone's sound off.
-- For long recordings with the screen off, set MicCast (and Tailscale, if you use it) to
-  **Unrestricted** battery usage (Settings → Apps → Battery).
-
-**On the computer**
-
-- **Microphone** (top of the window): gain and mute, for streaming and recording.
-- **Streaming tab**: turn on/off, who is listening, addresses, port and token.
-- **Recording tab**: record on the PC with the same filters as the app, WAV or Opus format,
-  folder (default `~/Music/MicCast`).
-- **Tray**: a small red dot on the icon while recording; a badge with the number of phones
-  listening. Menu: stream, record, start the server on launch, icon, window options.
-- **Command line** (`miccast --help`, `man miccast`):
-  ```sh
-  miccast --status                                         # microphone, recording and streaming
-  miccast --filter strong --denoise medium --gain 20       # settings (apply right away)
-  miccast --record                                         # start recording right away
-  ```
-  Every option has an English and a Portuguese name (`--record`/`--gravar`, `--gain`/`--potencia`,
-  `--filter`/`--filtro`, `--denoise`/`--redutor`, `--hidden`/`--oculto`). When the program is not
-  running, `--status` and the settings work even over SSH, without a display.
-
-The interface is in English or Brazilian Portuguese, following the system language (on Linux,
-force one with `MICCAST_IDIOMA=en` or `MICCAST_IDIOMA=pt`).
-
-### Building from source
-
-**Linux — Debian/Ubuntu** (builds the `.deb`):
-
-```sh
-sudo apt install build-essential cmake qt6-base-dev qt6-svg-dev libopus-dev libogg-dev \
-                 pkg-config pulseaudio-utils dpkg-dev
-linux/packaging/build-deb.sh          # -> linux/dist/miccast_<version>-1_amd64.deb
-sudo apt install ./linux/dist/miccast_*.deb
-```
-
-**Linux — any distribution** (CMake): requires Qt 6 (Widgets, Network, Svg), libopus, libogg and
-`parec`/`pactl` (PipeWire or PulseAudio).
-
-```sh
-cmake -S linux -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
-cmake --build build -j$(nproc)
-sudo cmake --install build
-```
-
-**Android** (JDK 17 and Android SDK 35):
-
-```sh
-./gradlew assembleRelease        # -> app/build/outputs/apk/release/
-```
-
-To sign with your own key, create `keystore/miccast.jks` and `keystore/keystore.properties`
-(`storePassword=…` and `keyAlias=…`); without them the APK is unsigned.
-
-### ☕ Support the project
-
-If MicCast helped you, consider buying me a coffee:
-
-<a href="https://buymeacoffee.com/alexandreafz"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy me a coffee" height="60" width="217"></a>
-
-**Author:** Alexandre Ferreira — [github.com/alexandreafz](https://github.com/alexandreafz)
-
-**License:** [MIT](LICENSE). Tailscale is a trademark of Tailscale Inc.; Android is a trademark of
-Google LLC. MicCast is not affiliated with any of these companies.
 
 [release]: https://github.com/alexandreafz/MicCast/releases/latest

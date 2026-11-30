@@ -132,6 +132,10 @@ Janela::Janela(Servidor *srv, Gravador *grav, QWidget *parent) : QWidget(parent)
     m_abas->addTab(criarAbaGravacao(), QIcon::fromTheme("media-record"), T("Gravação"));
     m_abas->setCurrentIndex(QSettings().value("janela/aba", 0).toInt());
     connect(m_abas, &QTabWidget::currentChanged, this, [](int i) { QSettings().setValue("janela/aba", i); });
+    auto *sobre = new QPushButton(QIcon::fromTheme("help-about"), T("Sobre"));
+    sobre->setFlat(true);
+    connect(sobre, &QPushButton::clicked, this, [this] { mostrarSobre(this); });
+    m_abas->setCornerWidget(sobre, Qt::TopRightCorner);
     raiz->addWidget(m_abas, 1);
 
     // o celular pode mudar o volume: relê enquanto a janela está aberta
@@ -145,6 +149,17 @@ Janela::Janela(Servidor *srv, Gravador *grav, QWidget *parent) : QWidget(parent)
     resize(480, 0);
     atualizar();
     atualizarGravacao();
+}
+
+void Janela::mostrarSobre(QWidget *pai)
+{
+    const QString site = QStringLiteral("https://github.com/alexandreafz/MicCast");
+    QMessageBox::about(pai, T("Sobre o MicCast"),
+                       QStringLiteral("<h3>MicCast %1</h3><p>%2</p><p>%3</p><p>%4<br><a href=\"%5\">%5</a></p>")
+                           .arg(QStringLiteral(APP_VERSION),
+                                T("Microfone do PC no celular: ouvir, ajustar a potência e gravar."),
+                                T("Autor: Alexandre Ferreira · Licença MIT"),
+                                T("Página do projeto:"), site));
 }
 
 QWidget *Janela::criarAbaGravacao()

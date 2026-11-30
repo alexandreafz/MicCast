@@ -2,4 +2,5 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:id="@+id/m_config" android:title="@string/menu_servidores" android:showAsAction="never" />
     <item android:id="@+id/m_gravacoes" android:title="@string/menu_gravacoes" android:showAsAction="never" />
+    <item android:id="@+id/m_sobre" android:title="@string/menu_sobre" android:showAsAction="never" />
 </menu>

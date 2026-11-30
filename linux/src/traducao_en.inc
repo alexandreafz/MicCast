@@ -117,4 +117,10 @@ const Par PARES[] = {
     {"Ícone da bandeja", "Tray icon"},
     {"Última:", "Last:"},
     {"— (desligado)", "— (off)"},
+    {"Sobre", "About"},
+    {"Sobre o MicCast", "About MicCast"},
+    {"Sobre o MicCast…", "About MicCast…"},
+    {"Microfone do PC no celular: ouvir, ajustar a potência e gravar.", "Your PC microphone on your phone: listen, adjust the gain and record."},
+    {"Autor: Alexandre Ferreira · Licença MIT", "Author: Alexandre Ferreira · MIT License"},
+    {"Página do projeto:", "Project page:"},
 };

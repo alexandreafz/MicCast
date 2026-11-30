@@ -104,4 +104,8 @@
         <item>Medium</item>
         <item>Strong</item>
     </string-array>
+    <string name="menu_sobre">About</string>
+    <string name="sobre_texto">Your PC microphone on your phone: listen, adjust the gain and record.\n\nAuthor: Alexandre Ferreira\nLicense: MIT\n\nProject page:\n%1$s</string>
+    <string name="sobre_licenca">License</string>
+    <string name="sobre_pagina">Project page</string>
 </resources>

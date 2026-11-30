@@ -100,4 +100,8 @@
         <item>Médio</item>
         <item>Forte</item>
     </string-array>
+    <string name="menu_sobre">Sobre</string>
+    <string name="sobre_texto">Microfone do PC no celular: ouvir, ajustar a potência e gravar.\n\nAutor: Alexandre Ferreira\nLicença: MIT\n\nPágina do projeto:\n%1$s</string>
+    <string name="sobre_licenca">Licença</string>
+    <string name="sobre_pagina">Página do projeto</string>
 </resources>

@@ -4,6 +4,7 @@ import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.net.Uri;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
@@ -334,8 +335,54 @@ public class MainActivity extends Activity {
                     .setPositiveButton(R.string.ok, null).show();
             return true;
         }
+        if (i.getItemId() == R.id.m_sobre) {
+            mostrarSobre();
+            return true;
+        }
         return super.onOptionsItemSelected(i);
     }
+
+    /** "Sobre": versão, autor, licença e página do projeto (com o texto completo da licença MIT). */
+    private void mostrarSobre() {
+        String versao = "";
+        try {
+            versao = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (PackageManager.NameNotFoundException ignorada) {
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("MicCast " + versao)
+                .setMessage(getString(R.string.sobre_texto, SITE))
+                .setPositiveButton(R.string.ok, null)
+                .setNeutralButton(R.string.sobre_licenca, (d, w) -> new AlertDialog.Builder(this)
+                        .setTitle(R.string.sobre_licenca)
+                        .setMessage(LICENCA)
+                        .setPositiveButton(R.string.ok, null).show())
+                .setNegativeButton(R.string.sobre_pagina, (d, w) -> {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(SITE)));
+                    } catch (Exception e) {
+                        Toast.makeText(this, SITE, Toast.LENGTH_LONG).show();
+                    }
+                })
+                .show();
+    }
+
+    private static final String SITE = "https://github.com/alexandreafz/MicCast";
+
+    private static final String LICENCA = "MIT License\n\n"
+            + "Copyright (c) 2026 Alexandre Ferreira (https://github.com/alexandreafz)\n\n"
+            + "Permission is hereby granted, free of charge, to any person obtaining a copy of this software and "
+            + "associated documentation files (the \"Software\"), to deal in the Software without restriction, including "
+            + "without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell "
+            + "copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the "
+            + "following conditions:\n\n"
+            + "The above copyright notice and this permission notice shall be included in all copies or substantial "
+            + "portions of the Software.\n\n"
+            + "THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT "
+            + "LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO "
+            + "EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER "
+            + "IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR "
+            + "THE USE OR OTHER DEALINGS IN THE SOFTWARE.";
 
     private void abrirUltima() {
         if (Estado.uriUltimaGravacao == null) return;

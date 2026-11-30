@@ -147,6 +147,7 @@ Bandeja::Bandeja(QObject *parent)
     connect(m_acaoAutostart, &QAction::toggled, this, &Bandeja::alternarAutostart);
 
     m_menu->addSeparator();
+    m_menu->addAction(QIcon::fromTheme("help-about"), T("Sobre o MicCast…"), this, [this] { Janela::mostrarSobre(m_janela); });
     m_menu->addAction(QIcon::fromTheme("application-exit"), T("Sair"), qApp, &QApplication::quit);
 
     m_tray->setContextMenu(m_menu);
