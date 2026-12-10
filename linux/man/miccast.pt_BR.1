@@ -1,5 +1,5 @@
 '\" -*- coding: UTF-8 -*-
-.TH MICCAST 1 "29/11/2026" "MicCast 1.7.0" "Comandos do usuário"
+.TH MICCAST 1 "10/12/2026" "MicCast 1.8.2" "Comandos do usuário"
 .SH NOME
 miccast \- transmite o microfone do computador para o celular e grava no PC
 .SH SINOPSE
@@ -72,6 +72,10 @@ Pasta padrão das gravações (WAV ou Opus).
 .TP
 .B miccast \-\-filtro forte \-\-redutor medio \-\-potencia 20 \-\-gravar
 .SH OBSERVAÇÕES
+Sem tela (por exemplo, pela SSH), o \fBmiccast\fR roda só o servidor e a gravação, sem janela nem
+bandeja. Para continuar rodando depois de sair: \fBsystemd-run \-\-user \-\-unit=miccast miccast\fR
+(para parar: \fBsystemctl \-\-user stop miccast\fR); se houver alguém logado na área de trabalho, ele abre lá.
+.PP
 Libere a porta TCP 8765 no firewall para a rede local e o Tailscale, por exemplo com o ufw:
 .br
 \fBsudo ufw allow from 192.168.0.0/24 to any port 8765 proto tcp\fR

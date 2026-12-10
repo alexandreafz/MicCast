@@ -13,6 +13,7 @@ Aguardando o celular…	Waiting for the phone…
 Arquivos	Files
 Atenção: a potência do microfone está em 0% — a gravação ficará em silêncio.	Warning: microphone gain is at 0% — the recording will be silent.
 Atenção: o microfone está no MUDO — a gravação ficará em silêncio.	Warning: the microphone is MUTED — the recording will be silent.
+Autor: Alexandre Ferreira · Licença MIT	Author: Alexandre Ferreira · MIT License
 Avisar quando o celular conectar	Notify when the phone connects
 Celular ouvindo o microfone (	Phone listening to the microphone (
 Clique para ligar.	Click to turn on.
@@ -50,7 +51,9 @@ Logo colorido	Color logo
 MicCast %1 — aberto	MicCast %1 — running
 MicCast %1 — não está aberto	MicCast %1 — not running
 MicCast — transmite o microfone para o celular e grava no PC.\nSem o programa aberto, --status/--potencia/--filtro/--redutor só consultam ou salvam\na configuração (sem abrir janela). Com ele aberto, valem na hora.\nEx.: miccast --filtro forte --redutor medio --potencia 20 --gravar	MicCast — streams the microphone to your phone and records on the PC.\nWhen the program is not running, --status/--gain/--filter/--denoise only show or save\nthe settings (no window opens). When it is running, they apply right away.\nE.g.: miccast --filter strong --denoise medium --gain 20 --record
+MicCast: sem tela — rodando só o servidor e a gravação (sem janela nem bandeja).\nPara continuar depois de sair da SSH: systemd-run --user --unit=miccast miccast	MicCast: no display — running only the server and recording (no window or tray).\nTo keep it running after leaving SSH: systemd-run --user --unit=miccast miccast
 Microfone	Microphone
+Microfone do PC no celular: ouvir, ajustar a potência e gravar.	Your PC microphone on your phone: listen, adjust the gain and record.
 Microfone mudo	Microphone muted
 Microfone:   %1 — potência %2, mudo: %3	Microphone:  %1 — gain %2, muted: %3
 Minimizar para a bandeja	Minimize to tray
@@ -75,6 +78,7 @@ Porta:	Port:
 Potência do microfone, de 0 a 150 (%).	Microphone gain, from 0 to 150 (%).
 Potência do microfone: %1%	Microphone gain: %1%
 Potência:	Gain:
+Página do projeto:	Project page:
 Rede local: 	Local network: 
 Redutor de chiado:	Hiss reducer:
 Redutor de chiado: desligado, leve, medio, forte (ou 0–3).	Hiss reducer: off, light, medium, strong (or 0–3).
@@ -85,6 +89,9 @@ Sair	Quit
 Simbólico (cor do tema)	Symbolic (theme color)
 Simbólico claro (painel escuro)	Symbolic light (dark panel)
 Simbólico escuro (painel claro)	Symbolic dark (light panel)
+Sobre	About
+Sobre o MicCast	About MicCast
+Sobre o MicCast…	About MicCast…
 Tailscale: 	Tailscale: 
 Token:	Token:
 Transmissão	Streaming
@@ -116,9 +123,3 @@ transmitindo para %1	streaming to %1
 Ícone da bandeja	Tray icon
 Última:	Last:
 — (desligado)	— (off)
-Sobre	About
-Sobre o MicCast	About MicCast
-Sobre o MicCast…	About MicCast…
-Microfone do PC no celular: ouvir, ajustar a potência e gravar.	Your PC microphone on your phone: listen, adjust the gain and record.
-Autor: Alexandre Ferreira · Licença MIT	Author: Alexandre Ferreira · MIT License
-Página do projeto:	Project page:

@@ -1,4 +1,4 @@
-.TH MICCAST 1 "2026-11-29" "MicCast 1.7.0" "User Commands"
+.TH MICCAST 1 "2026-12-10" "MicCast 1.8.2" "User Commands"
 .SH NAME
 miccast \- stream the computer's microphone to your phone and record it on the PC
 .SH SYNOPSIS
@@ -70,6 +70,10 @@ Default recordings folder (WAV or Opus).
 .TP
 .B miccast \-\-filter strong \-\-denoise medium \-\-gain 20 \-\-record
 .SH NOTES
+Without a display (for example over SSH), \fBmiccast\fR runs only the server and recording, with no
+window or tray. To keep it running after logging out: \fBsystemd-run \-\-user \-\-unit=miccast miccast\fR
+(stop with \fBsystemctl \-\-user stop miccast\fR); if someone is logged in to the desktop, it opens there.
+.PP
 Open TCP port 8765 in the firewall for the local network and Tailscale, e.g. with ufw:
 .br
 \fBsudo ufw allow from 192.168.0.0/24 to any port 8765 proto tcp\fR

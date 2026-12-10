@@ -217,6 +217,14 @@ int main(int argc, char *argv[])
         return semInstancia(cmds);
     }
 
+    // Sem tela (ex.: SSH sem -X, serviço): roda só o servidor e a gravação, sem janela nem bandeja
+    const bool semTela = qEnvironmentVariableIsEmpty("DISPLAY") && qEnvironmentVariableIsEmpty("WAYLAND_DISPLAY")
+                         && qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM");
+    if (semTela) {
+        qputenv("QT_QPA_PLATFORM", "offscreen");
+        qputenv("QT_LOGGING_RULES", "qt.core.qobject.connect=false");   // aviso inofensivo da bandeja sem tela
+    }
+
     QApplication app(argc, argv);
     configurarApp();
     QApplication::setApplicationDisplayName("MicCast");
@@ -289,7 +297,11 @@ int main(int argc, char *argv[])
         sigaction(SIGHUP, &sa, nullptr);
     }
 
-    bandeja.iniciar(linha.isSet(o.oculto) || gravar);   // --gravar não abre a janela
+    if (semTela)
+        std::fprintf(stderr, "%s\n",
+                     qPrintable(T("MicCast: sem tela — rodando só o servidor e a gravação (sem janela nem bandeja).\n"
+                                  "Para continuar depois de sair da SSH: systemd-run --user --unit=miccast miccast")));
+    bandeja.iniciar(linha.isSet(o.oculto) || gravar || semTela);   // --gravar e sem tela: não abre a janela
     if (gravar)
         bandeja.gravar(true);
     return app.exec();

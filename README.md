@@ -99,6 +99,10 @@ Requires Android 10 or newer. The app only talks to the computers you add; it co
   Every option has an English and a Portuguese name (`--record`/`--gravar`, `--gain`/`--potencia`,
   `--filter`/`--filtro`, `--denoise`/`--redutor`, `--hidden`/`--oculto`). When the program is not
   running, `--status` and the settings work even over SSH, without a display.
+- **Over SSH (no display):** a plain `miccast` detects there is no display and runs only the server and
+  recording, without window or tray. To keep it running after you log out, start it with
+  `systemd-run --user --unit=miccast miccast` (stop with `systemctl --user stop miccast`). If someone is
+  logged in to the computer's desktop, that command opens it there, with the tray icon.
 
 The interface is in English or Brazilian Portuguese, following the system language (on Linux,
 force one with `MICCAST_IDIOMA=en` or `MICCAST_IDIOMA=pt`).
@@ -241,6 +245,10 @@ coleta dados.
   Toda opção tem nome em português e em inglês (`--gravar`/`--record`, `--potencia`/`--gain`,
   `--filtro`/`--filter`, `--redutor`/`--denoise`, `--oculto`/`--hidden`). Sem o programa aberto,
   `--status` e os ajustes funcionam até por SSH, sem tela.
+- **Pela SSH (sem tela):** um simples `miccast` percebe que não há tela e roda só o servidor e a
+  gravação, sem janela nem bandeja. Para continuar rodando depois de sair, inicie com
+  `systemd-run --user --unit=miccast miccast` (para parar: `systemctl --user stop miccast`). Se houver
+  alguém logado na área de trabalho do computador, esse comando abre o MicCast lá, com o ícone na bandeja.
 
 A interface fica em português ou inglês, conforme o idioma do sistema (no Linux, para forçar:
 `MICCAST_IDIOMA=pt` ou `MICCAST_IDIOMA=en`).
