@@ -90,22 +90,45 @@ Requires Android 10 or newer. The app only talks to the computers you add; it co
   folder (default `~/Music/MicCast`).
 - **Tray**: a small red dot on the icon while recording; a badge with the number of phones
   listening. Menu: stream, record, start the server on launch, icon, window options.
-- **Command line** (`miccast --help`, `man miccast`):
-  ```sh
-  miccast --status                                         # microphone, recording and streaming
-  miccast --filter strong --denoise medium --gain 20       # settings (apply right away)
-  miccast --record                                         # start recording right away
-  ```
-  Every option has an English and a Portuguese name (`--record`/`--gravar`, `--gain`/`--potencia`,
-  `--filter`/`--filtro`, `--denoise`/`--redutor`, `--hidden`/`--oculto`). When the program is not
-  running, `--status` and the settings work even over SSH, without a display.
-- **Over SSH (no display):** a plain `miccast` detects there is no display and runs only the server and
-  recording, without window or tray. To keep it running after you log out, start it with
-  `systemd-run --user --unit=miccast miccast` (stop with `systemctl --user stop miccast`). If someone is
-  logged in to the computer's desktop, that command opens it there, with the tray icon.
+- **Command line**: see [below](#command-line-linux).
 
 The interface is in English or Brazilian Portuguese, following the system language (on Linux,
 force one with `MICCAST_IDIOMA=en` or `MICCAST_IDIOMA=pt`).
+
+### Command line (Linux)
+
+Full help: `miccast --help` and `man miccast`. Every option also has a Portuguese name.
+
+| Option | What it does |
+|---|---|
+| `--status` | Shows the microphone (gain, mute), the recording (running? time, file, format, filters, folder) and streaming |
+| `--gain N` (`--potencia`) | Microphone gain, from 0 to 150 (%) |
+| `--filter LEVEL` (`--filtro`) | Low-noise filter (wind, air, rumble): `off`, `light`, `medium`, `strong` (or 0–3) |
+| `--denoise LEVEL` (`--redutor`) | Hiss reducer: `off`, `light`, `medium`, `strong` (or 0–3) |
+| `--record` (`--gravar`) | Starts recording on the PC right away, with the format, filters and folder of the Recording tab |
+| `--hidden` (`--oculto`) | Starts only in the tray, without opening the window |
+| `-h`, `--help` / `-v`, `--version` | Help / version |
+
+- **MicCast running:** the options apply right away (even to a recording in progress), and the window
+  follows. Running `miccast` again never opens a second copy.
+- **MicCast not running:** `--status`, `--gain`, `--filter` and `--denoise` only show or save the
+  settings, without opening a window. `--record` starts MicCast already recording.
+- **Without a display (e.g. over SSH):** a plain `miccast` runs only the server and recording, with no
+  window or tray.
+
+```sh
+miccast --status                                        # how everything is
+miccast --gain 20 --filter strong --denoise medium      # adjust (applies right away)
+miccast --record                                        # start recording now
+miccast --filter strong --denoise medium --record       # adjust and record in one go
+
+# over SSH: keep it running after you log out
+systemd-run --user --unit=miccast miccast               # start (opens on the desktop if someone is logged in)
+systemd-run --user --unit=miccast miccast --record      # start already recording
+systemctl --user stop miccast                           # stop (closes the recording properly)
+```
+
+Exit codes: 0 = OK, 1 = could not change the gain, 2 = invalid option value.
 
 ### Building from source
 
@@ -236,22 +259,45 @@ coleta dados.
   (padrão `~/Música/MicCast`).
 - **Bandeja**: um pontinho vermelho no ícone enquanto grava; bolinha com o número de celulares
   ouvindo. Menu: transmitir, gravar, ligar o servidor ao iniciar, ícone, opções da janela.
-- **Linha de comando** (`miccast --help`, `man miccast`):
-  ```sh
-  miccast --status                                         # microfone, gravação e transmissão
-  miccast --filtro forte --redutor medio --potencia 20     # ajustes (valem na hora)
-  miccast --gravar                                         # já começa a gravar
-  ```
-  Toda opção tem nome em português e em inglês (`--gravar`/`--record`, `--potencia`/`--gain`,
-  `--filtro`/`--filter`, `--redutor`/`--denoise`, `--oculto`/`--hidden`). Sem o programa aberto,
-  `--status` e os ajustes funcionam até por SSH, sem tela.
-- **Pela SSH (sem tela):** um simples `miccast` percebe que não há tela e roda só o servidor e a
-  gravação, sem janela nem bandeja. Para continuar rodando depois de sair, inicie com
-  `systemd-run --user --unit=miccast miccast` (para parar: `systemctl --user stop miccast`). Se houver
-  alguém logado na área de trabalho do computador, esse comando abre o MicCast lá, com o ícone na bandeja.
+- **Linha de comando**: veja [abaixo](#linha-de-comando-linux).
 
 A interface fica em português ou inglês, conforme o idioma do sistema (no Linux, para forçar:
 `MICCAST_IDIOMA=pt` ou `MICCAST_IDIOMA=en`).
+
+### Linha de comando (Linux)
+
+Ajuda completa: `miccast --help` e `man miccast`. Toda opção também tem um nome em inglês.
+
+| Opção | O que faz |
+|---|---|
+| `--status` | Mostra o microfone (potência, mudo), a gravação (gravando? tempo, arquivo, formato, filtros, pasta) e a transmissão |
+| `--potencia N` (`--gain`) | Potência do microfone, de 0 a 150 (%) |
+| `--filtro NÍVEL` (`--filter`) | Filtro de ruído grave (vento, ar, ronco): `desligado`, `leve`, `medio`, `forte` (ou 0–3) |
+| `--redutor NÍVEL` (`--denoise`) | Redutor de chiado: `desligado`, `leve`, `medio`, `forte` (ou 0–3) |
+| `--gravar` (`--record`) | Já começa a gravar no PC, com o formato, os filtros e a pasta da aba Gravação |
+| `--oculto` (`--hidden`) | Inicia só na bandeja, sem abrir a janela |
+| `-h`, `--help` / `-v`, `--version` | Ajuda / versão |
+
+- **MicCast aberto:** as opções valem na hora (inclusive numa gravação em andamento), e a janela
+  acompanha. Rodar `miccast` de novo nunca abre uma segunda cópia.
+- **MicCast fechado:** `--status`, `--potencia`, `--filtro` e `--redutor` só consultam ou salvam a
+  configuração, sem abrir janela. `--gravar` abre o MicCast já gravando.
+- **Sem tela (ex.: pela SSH):** um simples `miccast` roda só o servidor e a gravação, sem janela nem
+  bandeja.
+
+```sh
+miccast --status                                        # como está tudo
+miccast --potencia 20 --filtro forte --redutor medio    # ajustar (vale na hora)
+miccast --gravar                                        # começar a gravar agora
+miccast --filtro forte --redutor medio --gravar         # ajustar e gravar de uma vez
+
+# pela SSH: continuar rodando depois de sair
+systemd-run --user --unit=miccast miccast               # iniciar (abre na área de trabalho se houver alguém logado)
+systemd-run --user --unit=miccast miccast --gravar      # iniciar já gravando
+systemctl --user stop miccast                           # parar (fecha a gravação direito)
+```
+
+Códigos de saída: 0 = OK, 1 = não foi possível mudar a potência, 2 = valor de opção inválido.
 
 ### Compilar a partir do código
 
